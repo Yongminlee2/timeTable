@@ -20,8 +20,8 @@ const _bg = {
   Face.done: [Color(0xFFFFCA3A), Color(0xFFF59F00)],
 };
 const _decor = {
-  Face.sleep: '💤', Face.study: '📚', Face.sport: '⚽', Face.eat: '🍴',
-  Face.play: '✨', Face.rush: '💦', Face.free: '🎵', Face.done: '🎉',
+  Face.sleep: 'zzz', Face.study: 'books', Face.sport: 'soccer', Face.eat: 'fork',
+  Face.play: 'sparkles', Face.rush: 'sweat', Face.free: 'note', Face.done: 'popper',
 };
 
 /// 위젯 카드 한 장을 그림으로 만들어 안드로이드 위젯에 넘긴다 (글씨·배치가 폰마다 같게).
@@ -34,6 +34,9 @@ Future<void> renderCard(DateTime now, List<Ev> today, int avatar) async {
     if (e.start > t) next ??= e;
   }
   final av = await _img('assets/roblox/a$avatar.png');
+  final mi = await _img('assets/icons/${m.icon}.png');
+  final ki = <String, ui.Image>{for (final k in kinds) k.icon: await _img('assets/icons/${k.icon}.png')};
+  final dec = await _img('assets/icons/${_decor[m.face]}.png');
   final icons = <String, ui.Image>{};
   for (final e in [cur, next]) {
     if (e != null && e.icon.isNotEmpty) icons[e.icon] = await _img('assets/games/${e.icon}.png');
@@ -53,7 +56,7 @@ Future<void> renderCard(DateTime now, List<Ev> today, int avatar) async {
             Text(empty, style: const TextStyle(fontSize: 15, color: Colors.white))
           else ...[
             e.icon.isEmpty
-                ? Text(kinds[e.kind].emoji, style: const TextStyle(fontSize: 17))
+                ? RawImage(image: ki[kinds[e.kind].icon], width: 20, height: 20)
                 : ClipRRect(
                     borderRadius: BorderRadius.circular(5),
                     child: RawImage(image: icons[e.icon], width: 20, height: 20)),
@@ -89,7 +92,7 @@ Future<void> renderCard(DateTime now, List<Ev> today, int avatar) async {
                 angle: m.face == Face.rush ? -.14 : m.face == Face.play ? .1 : 0,
                 child: Opacity(opacity: sleeping ? .6 : 1, child: RawImage(image: av, width: 104, height: 104)),
               ),
-              Positioned(top: 2, right: 0, child: Text(_decor[m.face]!, style: const TextStyle(fontSize: 24))),
+              Positioned(top: 2, right: 0, child: RawImage(image: dec, width: 26, height: 26)),
               Positioned(
                 bottom: 0,
                 left: 4,
@@ -98,7 +101,7 @@ Future<void> renderCard(DateTime now, List<Ev> today, int avatar) async {
                   height: 40,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: Text(m.emoji, style: const TextStyle(fontSize: 24)),
+                  child: RawImage(image: mi, width: 28, height: 28),
                 ),
               ),
             ]),
@@ -110,8 +113,8 @@ Future<void> renderCard(DateTime now, List<Ev> today, int avatar) async {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.bold)),
-              row('지금', cur, '자유시간 🙂', until: true),
-              row('다음', next, '오늘 끝! 🎉'),
+              row('지금', cur, '자유시간', until: true),
+              row('다음', next, '오늘 끝!'),
             ]),
           ),
         ]),

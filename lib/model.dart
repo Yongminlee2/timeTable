@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'widget_card.dart';
 import 'widget_week.dart';
 
+/// 아이콘 그림 한 개 (assets/icons)
+Widget ico(String key, double size) =>
+    Image.asset('assets/icons/$key.png', width: size, height: size);
+
 String dkey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 DateTime dday(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -13,18 +17,18 @@ String hhmm(int m) =>
 const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
 
 class Kind {
-  final String name, emoji;
+  final String name, icon; // icon = assets/icons/<icon>.png
   final Color color;
-  const Kind(this.name, this.emoji, this.color);
+  const Kind(this.name, this.icon, this.color);
 }
 
 const kinds = [
-  Kind('학교', '🏫', Color(0xFF4C8DF6)),
-  Kind('학원', '📚', Color(0xFF9B6BE8)),
-  Kind('운동', '⚽', Color(0xFF3FB67A)),
-  Kind('식사', '🍚', Color(0xFFF59E42)),
-  Kind('놀이', '🎮', Color(0xFFEF6C9A)),
-  Kind('기타', '⭐', Color(0xFF8A94A6)),
+  Kind('학교', 'school', Color(0xFF4D8DFF)),
+  Kind('학원', 'books', Color(0xFF8B5CF6)),
+  Kind('운동', 'soccer', Color(0xFF22C58B)),
+  Kind('식사', 'rice', Color(0xFFFF9F43)),
+  Kind('놀이', 'game', Color(0xFFFF5C93)),
+  Kind('기타', 'star', Color(0xFF8A94A6)),
 ];
 
 /// 일정 하나. days 가 비면 date 하루짜리, 아니면 from 날짜부터 매주 days 요일 반복.
@@ -140,39 +144,39 @@ enum Face { sleep, study, sport, eat, play, rush, free, done }
 
 class Mood {
   final Face face;
-  final String emoji, msg;
-  const Mood(this.face, this.emoji, this.msg);
+  final String icon, msg; // icon = assets/icons/<icon>.png
+  const Mood(this.face, this.icon, this.msg);
 }
 
 /// 지금 시각과 오늘 일정으로 캐릭터 상태를 고른다.
 Mood moodAt(DateTime now, List<Ev> today) {
   final t = now.hour * 60 + now.minute;
-  if (t < 6 * 60 || t >= 22 * 60) return const Mood(Face.sleep, '😴', '쿨쿨… 잘 자요');
+  if (t < 6 * 60 || t >= 22 * 60) return const Mood(Face.sleep, 'sleep', '쿨쿨… 잘 자요');
   for (final e in today) {
     if (t >= e.start && t < e.end) {
       final left = e.end - t;
       switch (e.kind) {
         case 0:
-          return Mood(Face.study, '📖', '${e.title} 중! $left분 남았어요');
+          return Mood(Face.study, 'book', '${e.title} 중! $left분 남았어요');
         case 1:
-          return Mood(Face.study, '✏️', '${e.title} 열공 중! $left분 남았어요');
+          return Mood(Face.study, 'pencil', '${e.title} 열공 중! $left분 남았어요');
         case 2:
-          return Mood(Face.sport, '💪', '${e.title} 신난다! $left분 남았어요');
+          return Mood(Face.sport, 'muscle', '${e.title} 신난다! $left분 남았어요');
         case 3:
-          return Mood(Face.eat, '😋', '냠냠 ${e.title} 시간');
+          return Mood(Face.eat, 'yum', '냠냠 ${e.title} 시간');
         case 4:
-          return Mood(Face.play, '🤩', '${e.title} 시간이다!');
+          return Mood(Face.play, 'starstruck', '${e.title} 시간이다!');
         default:
-          return Mood(Face.free, '🙂', '${e.title} 하는 중 ($left분 남음)');
+          return Mood(Face.free, 'smile', '${e.title} 하는 중 ($left분 남음)');
       }
     }
   }
   final next = today.where((e) => e.start > t).toList();
   if (next.isNotEmpty) {
     final n = next.first, d = n.start - t;
-    if (d <= 30) return Mood(Face.rush, '😳', '${n.title}까지 $d분! 서두르자');
-    return Mood(Face.free, '😎', '다음은 ${hhmm(n.start)} ${n.title}');
+    if (d <= 30) return Mood(Face.rush, 'flushed', '${n.title}까지 $d분! 서두르자');
+    return Mood(Face.free, 'cool', '다음은 ${hhmm(n.start)} ${n.title}');
   }
-  if (t < 12 * 60) return const Mood(Face.free, '☀️', '좋은 아침! 오늘도 힘내요');
-  return const Mood(Face.done, '🥳', '오늘 일정 끝! 푹 쉬어요');
+  if (t < 12 * 60) return const Mood(Face.free, 'sun', '좋은 아침! 오늘도 힘내요');
+  return const Mood(Face.done, 'party', '오늘 일정 끝! 푹 쉬어요');
 }

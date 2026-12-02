@@ -6,7 +6,7 @@ import 'model.dart';
 const gameIcons = ['egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt'];
 
 Widget evIcon(Ev e, double size) => e.icon.isEmpty
-    ? Text(kinds[e.kind].emoji, style: TextStyle(fontSize: size * .8))
+    ? ico(kinds[e.kind].icon, size)
     : ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: Image.asset('assets/games/${e.icon}.png', width: size, height: size));
@@ -113,7 +113,8 @@ class _EditorState extends State<_Editor> {
             Wrap(spacing: 6, children: [
               for (final p in presets)
                 ActionChip(
-                  label: Text('${kinds[p.$2].emoji} ${p.$1}'),
+                  avatar: ico(kinds[p.$2].icon, 20),
+                  label: Text(p.$1),
                   onPressed: () => setState(() {
                     title.text = p.$1;
                     kind = p.$2;
@@ -132,7 +133,8 @@ class _EditorState extends State<_Editor> {
           Wrap(spacing: 6, children: [
             for (var i = 0; i < kinds.length; i++)
               ChoiceChip(
-                label: Text('${kinds[i].emoji} ${kinds[i].name}'),
+                avatar: ico(kinds[i].icon, 20),
+                label: Text(kinds[i].name),
                 selected: kind == i,
                 onSelected: (_) => setState(() {
                   kind = i;
@@ -159,7 +161,7 @@ class _EditorState extends State<_Editor> {
                           width: icon == g ? 3 : 1),
                     ),
                     child: g.isEmpty
-                        ? Text(kinds[kind].emoji, style: const TextStyle(fontSize: 24))
+                        ? ico(kinds[kind].icon, 32)
                         : ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: Image.asset('assets/games/$g.png', width: 38, height: 38)),

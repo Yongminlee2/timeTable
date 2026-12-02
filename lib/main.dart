@@ -22,10 +22,10 @@ Future<void> main() async {
 }
 
 // ───────── 디자인 기준 (구글/삼성 캘린더 느낌: 연한 배경 + 흰 카드 + 파스텔 블록) ─────────
-const bgColor = Color(0xFFF5F6FA);
+const bgColor = Color(0xFFF4F3FF);
 const ink = Color(0xFF1F2430);
 const sub = Color(0xFF8A90A0);
-const brand = Color(0xFF5B7CFA);
+const brand = Color(0xFF6C5CE7);
 
 Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: .16), Colors.white); // 블록 배경 (불투명 파스텔)
 Color deep(Color c) => HSLColor.fromColor(c).withLightness(.28).toColor(); // 블록 글씨
@@ -162,10 +162,16 @@ class _HomeState extends State<Home> {
             Text('${now.month}월 ${now.day}일 ${dayNames[now.weekday - 1]}요일 · 일정 ${today.length}개',
                 style: const TextStyle(fontSize: 12, color: sub, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text('${mood.emoji} ${mood.msg}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 1.2)),
+            Row(children: [
+              ico(mood.icon, 26),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(mood.msg,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 1.2)),
+              ),
+            ]),
           ]),
         ),
         Mascot(face: mood.face, shirt: color, size: 44),
@@ -222,63 +228,51 @@ class _HomeState extends State<Home> {
         ]),
       );
 
-  /// 파스텔 일정 블록 (왼쪽 굵은 띠 + 연한 배경)
+  /// 선명한 그라데이션 일정 칸 — 맨 위 시작 시간, 가운데 제목, 맨 아래 끝 시간
   Widget _block(Ev e, DateTime d, {bool compact = false}) {
     final c = kinds[e.kind].color;
+    final tf = compact ? 8.0 : 12.0; // 시간 글씨 크기
+    final time = TextStyle(fontSize: tf, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .9));
     return GestureDetector(
       onTap: () => editEv(context, e, d),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 10, vertical: compact ? 2 : 8),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 2 : 12, vertical: compact ? 3 : 8),
         decoration: BoxDecoration(
-          color: tint(c),
-          borderRadius: BorderRadius.circular(compact ? 8 : 12),
-          border: Border(left: BorderSide(color: c, width: compact ? 3 : 4)),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color.lerp(c, Colors.white, .2)!, c]),
+          borderRadius: BorderRadius.circular(compact ? 10 : 18),
+          boxShadow: [
+            BoxShadow(color: c.withValues(alpha: .35), blurRadius: compact ? 4 : 10, offset: Offset(0, compact ? 1.5 : 4)),
+          ],
         ),
-        child: compact
-            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                // 아이콘 옆에 시작 시간, 제목 한 줄, 그 아래 끝 시간 (1시간 칸에도 시간이 보이게)
-                Row(children: [
-                  evIcon(e, 14),
-                  const SizedBox(width: 2),
-                  Expanded(
-                    child: FittedBox(
-                      alignment: Alignment.centerLeft,
-                      fit: BoxFit.scaleDown, // 칸이 좁으면 글씨가 줄어서 시간이 안 잘림
-                      child: Text(hhmm(e.start),
-                          style: TextStyle(fontSize: 9, height: 1, color: deep(c))),
-                    ),
-                  ),
-                ]),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: e.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      TextSpan(
-                          text: '\n~${hhmm(e.end)}',
-                          style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w500)),
-                    ]),
-                    maxLines: 3,
-                    overflow: TextOverflow.fade,
-                    style: TextStyle(fontSize: 9.5, height: 1.15, color: deep(c)),
-                  ),
-                ),
-              ])
-            : Row(children: [
-                evIcon(e, 28),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(e.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: deep(c))),
-                    Text('${hhmm(e.start)} - ${hhmm(e.end)}',
-                        style: TextStyle(fontSize: 12, color: deep(c).withValues(alpha: .75))),
+        child: LayoutBuilder(builder: (_, box) {
+          final tall = box.maxHeight > (compact ? 58 : 76); // 칸이 짧으면 그림은 빼고 글씨만
+          final title = Text(e.title,
+              textAlign: TextAlign.center,
+              maxLines: tall ? 2 : 1,
+              style: TextStyle(fontSize: compact ? 10 : 16, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white));
+          return Stack(children: [
+            Align(alignment: Alignment.topCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.start), style: time))),
+            Align(alignment: Alignment.bottomCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.end), style: time))),
+            Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: tall ? box.maxWidth - (compact ? 4 : 24) : null,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (tall) evIcon(e, compact ? 16 : 26),
+                    title,
                   ]),
                 ),
-                if (e.repeats) Icon(Icons.repeat, size: 16, color: deep(c)),
-              ]),
+              ),
+            ),
+          ]);
+        }),
       ),
     );
   }
-
   // ───────── 일간 ─────────
   static const _h0 = 6, _h1 = 22, _hh = 64.0;
 
@@ -326,7 +320,7 @@ class _HomeState extends State<Home> {
                   ]),
                 ),
               if (list.isEmpty)
-                const Positioned(top: 120, left: 0, right: 0, child: Center(child: Text('쉬는 날이에요 🛋️', style: TextStyle(color: sub)))),
+                const Positioned(top: 120, left: 0, right: 0, child: Center(child: Text('쉬는 날이에요', style: TextStyle(color: sub)))),
             ]),
           ),
         ),
@@ -530,7 +524,7 @@ class _HomeState extends State<Home> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
                 children: [
                   for (final e in sel)
-                    Padding(padding: const EdgeInsets.only(bottom: 8), child: _block(e, _sel)),
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: SizedBox(height: 84, child: _block(e, _sel))),
                 ],
               ),
       ),

@@ -25,48 +25,55 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
 
   final m = moodAt(now, on(now));
   final av = await _img('assets/roblox/a$avatar.png');
+  final mi = await _img('assets/icons/${m.icon}.png');
+  final ki = <String, ui.Image>{for (final k in kinds) k.icon: await _img('assets/icons/${k.icon}.png')};
   final icons = <String, ui.Image>{};
   for (final e in all) {
     if (e.icon.isNotEmpty && !icons.containsKey(e.icon)) icons[e.icon] = await _img('assets/games/${e.icon}.png');
   }
 
-  Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: .2), Colors.white);
-  Color deep(Color c) => HSLColor.fromColor(c).withLightness(.26).toColor();
   const red = Color(0xFFEF4444), brand = Color(0xFF5B7CFA), sub = Color(0xFF8A90A0);
 
   Widget block(Ev e) {
     final c = kinds[e.kind].color;
     final h = (e.end - e.start) / 60 * ph;
-    final big = h > 40;
+    final tall = h > 34;
+    final time = TextStyle(fontSize: 6.5, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .92));
+    final title = Text(e.title,
+        textAlign: TextAlign.center,
+        maxLines: tall ? 2 : 1,
+        style: const TextStyle(fontSize: 8.5, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white));
     return Container(
-      padding: const EdgeInsets.fromLTRB(2, 1, 1, 1),
+      padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 1.5),
       decoration: BoxDecoration(
-        color: tint(c),
-        borderRadius: BorderRadius.circular(5),
-        border: Border(left: BorderSide(color: c, width: 2.5)),
+        gradient: LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(c, Colors.white, .2)!, c]),
+        borderRadius: BorderRadius.circular(7),
       ),
       clipBehavior: Clip.hardEdge,
-      child: OverflowBox(alignment: Alignment.topLeft, maxHeight: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (e.icon.isNotEmpty)
-          ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: 13, height: 13))
-        else
-          Text(kinds[e.kind].emoji, style: const TextStyle(fontSize: 11, height: 1.1)),
-        if (big)
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: e.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              TextSpan(
-                  text: '\n${hhmm(e.start)}\n${hhmm(e.end)}',
-                  style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w500)),
-            ]),
-            style: TextStyle(fontSize: 9, height: 1.1, color: deep(c)),
-          )
-        else if (h >= 18) // 작은 칸은 시작 시간만
-          Text(hhmm(e.start), style: TextStyle(fontSize: 8, height: 1, color: deep(c))),
-      ])),
+      child: Stack(children: [
+        if (h > 32) ...[ // 칸이 작으면 시간은 앱에서 보고, 위젯엔 제목만
+          Align(alignment: Alignment.topCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.start), style: time))),
+          Align(alignment: Alignment.bottomCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.end), style: time))),
+        ],
+        Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: tall ? colW - 6 : null,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (tall)
+                  e.icon.isNotEmpty
+                      ? ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: 13, height: 13))
+                      : RawImage(image: ki[kinds[e.kind].icon], width: 13, height: 13),
+                title,
+              ]),
+            ),
+          ),
+        ),
+      ]),
     );
   }
-
   final nowY = y(now.hour * 60 + now.minute);
   final card = Directionality(
     textDirection: TextDirection.ltr,
@@ -86,7 +93,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
             child: Row(children: [
               ClipOval(child: RawImage(image: av, width: 30, height: 30, fit: BoxFit.cover)),
               const SizedBox(width: 6),
-              Text(m.emoji, style: const TextStyle(fontSize: 16)),
+              RawImage(image: mi, width: 20, height: 20),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(m.msg,
