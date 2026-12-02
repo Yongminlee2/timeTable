@@ -87,6 +87,7 @@ class Store extends ChangeNotifier {
     avatar = i;
     _p?.setInt('avatar', i);
     notifyListeners();
+    pushWidget();
   }
 
   List<Ev> on(DateTime d) =>
@@ -133,6 +134,7 @@ class Store extends ChangeNotifier {
       await HomeWidget.saveWidgetData('head',
           '${m.emoji} ${now.month}/${now.day}(${dayNames[now.weekday - 1]})');
       await HomeWidget.saveWidgetData('msg', m.msg);
+      await HomeWidget.saveWidgetData('avatar', avatar);
       await HomeWidget.saveWidgetData('lines', lines.isEmpty ? '오늘은 일정이 없어요' : lines);
       await HomeWidget.updateWidget(
           qualifiedAndroidName: 'com.peep.kidtable.TimetableWidget', iOSName: 'TimetableWidget');
