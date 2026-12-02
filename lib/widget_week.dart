@@ -1,0 +1,168 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:home_widget/home_widget.dart';
+import 'model.dart';
+
+Future<ui.Image> _img(String asset) async {
+  final c = await ui.instantiateImageCodec((await rootBundle.load(asset)).buffer.asUint8List());
+  return (await c.getNextFrame()).image;
+}
+
+/// 이번 주 7일 시간표 격자를 한 장의 그림으로 만들어 위젯('week')에 넘긴다.
+Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar) async {
+  final mon = dday(now).subtract(Duration(days: now.weekday - 1));
+  final days = [for (var i = 0; i < 7; i++) mon.add(Duration(days: i))];
+  final per = [for (final d in days) on(d)];
+  final all = per.expand((e) => e).toList();
+  final h0 = all.fold(8, (m, e) => e.start ~/ 60 < m ? e.start ~/ 60 : m).clamp(0, 23);
+  final h1 = all.fold(17, (m, e) => (e.end - 1) ~/ 60 > m ? (e.end - 1) ~/ 60 : m).clamp(h0, 23);
+  const w = 360.0, h = 340.0, left = 22.0, headH = 80.0, pad = 8.0;
+  final gridH = h - headH - pad;
+  final ph = gridH / (h1 - h0 + 1);
+  final colW = (w - left - pad) / 7;
+  double y(int min) => ((min - h0 * 60) / 60 * ph).clamp(0, gridH);
+
+  final m = moodAt(now, on(now));
+  final av = await _img('assets/roblox/a$avatar.png');
+  final icons = <String, ui.Image>{};
+  for (final e in all) {
+    if (e.icon.isNotEmpty && !icons.containsKey(e.icon)) icons[e.icon] = await _img('assets/games/${e.icon}.png');
+  }
+
+  Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: .2), Colors.white);
+  Color deep(Color c) => HSLColor.fromColor(c).withLightness(.26).toColor();
+  const red = Color(0xFFEF4444), brand = Color(0xFF5B7CFA), sub = Color(0xFF8A90A0);
+
+  Widget block(Ev e) {
+    final c = kinds[e.kind].color;
+    final big = (e.end - e.start) / 60 * ph > 30;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(2, 1, 1, 1),
+      decoration: BoxDecoration(
+        color: tint(c),
+        borderRadius: BorderRadius.circular(5),
+        border: Border(left: BorderSide(color: c, width: 2.5)),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: OverflowBox(alignment: Alignment.topLeft, maxHeight: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (e.icon.isNotEmpty)
+          ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: 13, height: 13))
+        else
+          Text(kinds[e.kind].emoji, style: const TextStyle(fontSize: 11, height: 1.1)),
+        if (big)
+          Text(e.title,
+              maxLines: 3,
+              overflow: TextOverflow.clip,
+              style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w800, color: deep(c))),
+      ])),
+    );
+  }
+
+  final nowY = y(now.hour * 60 + now.minute);
+  final card = Directionality(
+    textDirection: TextDirection.ltr,
+    child: DefaultTextStyle(
+      style: const TextStyle(decoration: TextDecoration.none, color: Color(0xFF1F2430)),
+      child: Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)),
+        child: Stack(children: [
+          // 위: 캐릭터 + 한마디
+          Positioned(
+            top: 6,
+            left: 8,
+            right: 10,
+            height: 34,
+            child: Row(children: [
+              ClipOval(child: RawImage(image: av, width: 30, height: 30, fit: BoxFit.cover)),
+              const SizedBox(width: 6),
+              Text(m.emoji, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(m.msg,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ),
+          // 요일 머리글
+          for (var i = 0; i < 7; i++)
+            Positioned(
+              top: 40,
+              left: left + i * colW,
+              width: colW,
+              height: 38,
+              child: Column(children: [
+                Text(dayNames[i],
+                    style: TextStyle(
+                        fontSize: 9,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: i == 6 ? red : i == 5 ? brand : sub)),
+                Container(
+                  width: 19,
+                  height: 19,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: dkey(days[i]) == dkey(now) ? brand : null, shape: BoxShape.circle),
+                  child: Text('${days[i].day}',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: dkey(days[i]) == dkey(now) ? Colors.white : const Color(0xFF1F2430))),
+                ),
+              ]),
+            ),
+          // 격자
+          Positioned(
+            top: headH,
+            left: 0,
+            right: pad,
+            height: gridH,
+            child: Stack(children: [
+              for (var hr = h0; hr <= h1; hr++) ...[
+                Positioned(
+                    top: (hr - h0) * ph,
+                    left: 0,
+                    width: left - 3,
+                    child: Text('$hr', textAlign: TextAlign.right, style: const TextStyle(fontSize: 8, color: sub))),
+                Positioned(
+                    top: (hr - h0) * ph,
+                    left: left,
+                    right: 0,
+                    height: 1,
+                    child: const ColoredBox(color: Color(0xFFEEF0F5))),
+              ],
+              for (var i = 0; i < 7; i++) ...[
+                if (dkey(days[i]) == dkey(now))
+                  Positioned(
+                      top: 0,
+                      bottom: 0,
+                      left: left + i * colW,
+                      width: colW,
+                      child: ColoredBox(color: brand.withValues(alpha: .07))),
+                for (final e in per[i])
+                  Positioned(
+                    top: y(e.start) + 1,
+                    left: left + i * colW + 1,
+                    width: colW - 2,
+                    height: (y(e.end) - y(e.start) - 2).clamp(14, gridH),
+                    child: block(e),
+                  ),
+              ],
+              if (nowY > 0 && nowY < gridH)
+                Positioned(
+                    top: nowY, left: left, right: 0, height: 1.6, child: const ColoredBox(color: red)),
+            ]),
+          ),
+        ]),
+      ),
+    ),
+  );
+
+  await HomeWidget.renderFlutterWidget(card,
+      key: 'week', logicalSize: const Size(w, h), pixelRatio: 3);
+}

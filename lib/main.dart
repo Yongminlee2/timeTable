@@ -89,7 +89,7 @@ class _HomeState extends State<Home> {
         child: Column(children: [
           _header(now),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<int>(
@@ -126,8 +126,8 @@ class _HomeState extends State<Home> {
     final cur = today.where((e) => nowMin >= e.start && nowMin < e.end);
     final color = cur.isNotEmpty ? kinds[cur.first.kind].color : brand;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -137,8 +137,8 @@ class _HomeState extends State<Home> {
         GestureDetector(
           onTap: _pickAvatar,
           child: Container(
-            width: 72,
-            height: 72,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(color: tint(color), shape: BoxShape.circle),
             child: ClipOval(
               child: Opacity(
@@ -157,10 +157,10 @@ class _HomeState extends State<Home> {
             Text('${mood.emoji} ${mood.msg}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.25)),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 1.2)),
           ]),
         ),
-        Mascot(face: mood.face, shirt: color, size: 56),
+        Mascot(face: mood.face, shirt: color, size: 44),
       ]),
     );
   }
@@ -307,13 +307,16 @@ class _HomeState extends State<Home> {
   }
 
   // ───────── 주간: 학교 시간표처럼 요일 × 시간 격자 ─────────
-  static const _wh0 = 7, _wh1 = 21, _wph = 46.0;
+  int _wh0 = 8, _wh1 = 18; // 그 주 일정에 맞춰 시간 범위를 자동으로 정함
+  double _wph = 46;
 
   Widget _weekView(DateTime now) {
     final mon = _monday(_sel);
     final sun = mon.add(const Duration(days: 6));
+    final all = [for (var i = 0; i < 7; i++) ...store.on(mon.add(Duration(days: i)))];
+    _wh0 = all.fold(8, (m, e) => e.start ~/ 60 < m ? e.start ~/ 60 : m).clamp(0, 23);
+    _wh1 = all.fold(17, (m, e) => (e.end - 1) ~/ 60 > m ? (e.end - 1) ~/ 60 : m).clamp(_wh0, 23);
     double y(int min) => ((min - _wh0 * 60) / 60 * _wph).clamp(0, (_wh1 - _wh0 + 1) * _wph);
-    final total = (_wh1 - _wh0 + 1) * _wph;
     return Column(children: [
       _nav('${mon.month}/${mon.day} ~ ${sun.month}/${sun.day}', 7),
       Container(
@@ -330,11 +333,18 @@ class _HomeState extends State<Home> {
         ]),
       ),
       Expanded(
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-          decoration: const BoxDecoration(color: Colors.white),
+        child: LayoutBuilder(builder: (context, box) {
+          // 화면 높이에 맞춰 시간 간격을 늘리고 줄여서 스크롤 없이 한눈에 보이게
+          final rows = _wh1 - _wh0 + 1;
+          _wph = ((box.maxHeight - 12) / rows).clamp(30.0, 70.0);
+          final total = rows * _wph;
+          return Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(18))),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 100),
+            padding: const EdgeInsets.only(bottom: 70),
             child: SizedBox(
               height: total,
               child: Row(children: [
@@ -354,7 +364,8 @@ class _HomeState extends State<Home> {
               ]),
             ),
           ),
-        ),
+        );
+        }),
       ),
     ]);
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'widget_card.dart';
+import 'widget_week.dart';
 
 String dkey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -126,20 +127,10 @@ class Store extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final list = on(now);
-      final m = moodAt(now, list);
-      final nowMin = now.hour * 60 + now.minute;
-      final lines = list.take(6).map((e) {
-        final cur = nowMin >= e.start && nowMin < e.end ? '▶' : ' ';
-        return '$cur${hhmm(e.start)} ${kinds[e.kind].emoji} ${e.title}';
-      }).join('\n');
-      await HomeWidget.saveWidgetData('head',
-          '${m.emoji} ${now.month}/${now.day}(${dayNames[now.weekday - 1]})');
-      await HomeWidget.saveWidgetData('msg', m.msg);
-      await HomeWidget.saveWidgetData('avatar', avatar);
       await renderCard(now, list, avatar);
-      await HomeWidget.saveWidgetData('lines', lines.isEmpty ? '오늘은 일정이 없어요' : lines);
-      await HomeWidget.updateWidget(
-          qualifiedAndroidName: 'com.peep.kidtable.TimetableWidget', iOSName: 'TimetableWidget');
+      await renderWeek(now, on, avatar);
+      await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWidget');
+      await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWeekWidget');
     } catch (_) {} // 위젯 없는 환경(테스트 등)에서는 무시
   }
 }
