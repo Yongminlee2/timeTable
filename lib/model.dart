@@ -32,6 +32,7 @@ class Ev {
   String date; // 하루짜리 날짜 or 반복 시작일 (yyyy-MM-dd)
   List<int> days; // 1=월 … 7=일
   List<String> skips; // 반복에서 빠지는 날
+  String icon; // '' 이면 종류 이모지, 아니면 assets/games/<icon>.png
 
   Ev({
     required this.id,
@@ -42,6 +43,7 @@ class Ev {
     required this.date,
     this.days = const [],
     this.skips = const [],
+    this.icon = '',
   });
 
   bool get repeats => days.isNotEmpty;
@@ -54,27 +56,37 @@ class Ev {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'title': title, 'kind': kind, 'start': start, 'end': end,
-        'date': date, 'days': days, 'skips': skips,
+        'date': date, 'days': days, 'skips': skips, 'icon': icon,
       };
 
   factory Ev.fromJson(Map<String, dynamic> j) => Ev(
         id: j['id'], title: j['title'], kind: j['kind'], start: j['start'],
         end: j['end'], date: j['date'],
         days: List<int>.from(j['days']), skips: List<String>.from(j['skips']),
+        icon: j['icon'] ?? '',
       );
 }
 
 class Store extends ChangeNotifier {
   final List<Ev> events = [];
   SharedPreferences? _p;
+  int avatar = 0;
+  static const avatarCount = 11;
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
+    avatar = _p!.getInt('avatar') ?? 0;
     final s = _p!.getString('events');
     if (s != null) {
       events.addAll((jsonDecode(s) as List).map((e) => Ev.fromJson(e)));
     }
     pushWidget();
+  }
+
+  void setAvatar(int i) {
+    avatar = i;
+    _p?.setInt('avatar', i);
+    notifyListeners();
   }
 
   List<Ev> on(DateTime d) =>

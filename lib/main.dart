@@ -82,16 +82,25 @@ class _HomeState extends State<Home> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(children: [
-              Mascot(face: mood.face, shirt: shirt, size: 96),
-              const SizedBox(width: 12),
+              // 캐릭터를 누르면 다른 로블록스 친구로 바꿀 수 있어요
+              GestureDetector(
+                onTap: () => _pickAvatar(context),
+                child: Opacity(
+                  opacity: mood.face == Face.sleep ? .55 : 1,
+                  child: Image.asset('assets/roblox/a${store.avatar}.png', width: 100, height: 100),
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${mood.emoji} ${mood.msg}',
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text('오늘 일정 ${today.length}개', style: const TextStyle(color: Colors.black54)),
+                  Text('오늘 일정 ${today.length}개 · 캐릭터를 눌러 바꿔요',
+                      style: const TextStyle(color: Colors.black54, fontSize: 12)),
                 ]),
               ),
+              Mascot(face: mood.face, shirt: shirt, size: 64),
             ]),
           ),
           Expanded(child: TabBarView(children: [_weekView(now), _monthView()])),
@@ -99,6 +108,26 @@ class _HomeState extends State<Home> {
       ),
     );
   }
+
+  void _pickAvatar(BuildContext context) => showModalBottomSheet(
+        context: context,
+        builder: (_) => GridView.count(
+          crossAxisCount: 4,
+          padding: const EdgeInsets.all(12),
+          children: [
+            for (var i = 0; i < Store.avatarCount; i++)
+              InkWell(
+                onTap: () {
+                  store.setAvatar(i);
+                  Navigator.pop(context);
+                },
+                child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Image.asset('assets/roblox/a$i.png')),
+              ),
+          ],
+        ),
+      );
 
   // ───────── 주간 ─────────
   Widget _weekView(DateTime now) {
@@ -174,7 +203,7 @@ class _HomeState extends State<Home> {
             borderRadius: BorderRadius.circular(8),
             border: Border(left: BorderSide(color: k.color, width: 4))),
         child: Row(children: [
-          Text(k.emoji),
+          evIcon(e, 26),
           const SizedBox(width: 6),
           Expanded(child: Text(e.title, overflow: TextOverflow.ellipsis)),
           if (e.repeats) const Icon(Icons.repeat, size: 14),
@@ -261,6 +290,21 @@ class _HomeState extends State<Home> {
 }
 
 // ───────── 추가 / 수정 ─────────
+const gameIcons = ['egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt'];
+
+Widget evIcon(Ev e, double size) => e.icon.isEmpty
+    ? Text(kinds[e.kind].emoji, style: TextStyle(fontSize: size * .8))
+    : ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.asset('assets/games/${e.icon}.png', width: size, height: size));
+
+/// 한 번 누르면 이름·종류·시간이 채워지는 자주 쓰는 일정
+const presets = [
+  ('학교', 0, 530, 780), ('영어학원', 1, 900, 990), ('수학학원', 1, 960, 1050),
+  ('태권도', 2, 1020, 1080), ('피아노', 1, 960, 1020), ('숙제', 1, 1140, 1200),
+  ('저녁밥', 3, 1110, 1170), ('게임', 4, 1200, 1260),
+];
+
 enum Scope { one, all }
 
 Future<Scope?> _ask(BuildContext c, String what) => showDialog<Scope>(
@@ -298,7 +342,7 @@ Future<void> editEv(BuildContext context, Ev? e, DateTime day) async {
       store.removeOne(e, day);
       store.save(Ev(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
-          title: n.title, kind: n.kind, start: n.start, end: n.end, date: dkey(day)));
+          title: n.title, kind: n.kind, start: n.start, end: n.end, date: dkey(day), icon: n.icon));
       return;
     }
   }
@@ -326,6 +370,7 @@ class _EditorState extends State<_Editor> {
   late int end = widget.e?.end ?? 10 * 60;
   late Set<int> days = {...?widget.e?.days};
   late DateTime date = widget.e == null ? widget.day : DateTime.parse(widget.e!.date);
+  late String icon = widget.e?.icon ?? '';
 
   Future<void> _pick(bool isStart) async {
     final cur = isStart ? start : end;
@@ -350,6 +395,22 @@ class _EditorState extends State<_Editor> {
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (e == null) ...[
+            const Text('빠른 선택'),
+            Wrap(spacing: 6, children: [
+              for (final p in presets)
+                ActionChip(
+                  label: Text('${kinds[p.$2].emoji} ${p.$1}'),
+                  onPressed: () => setState(() {
+                    title.text = p.$1;
+                    kind = p.$2;
+                    start = p.$3;
+                    end = p.$4;
+                  }),
+                ),
+            ]),
+            const SizedBox(height: 8),
+          ],
           TextField(
               controller: title,
               autofocus: e == null,
@@ -366,6 +427,33 @@ class _EditorState extends State<_Editor> {
                 }),
               ),
           ]),
+          const SizedBox(height: 8),
+          const Text('그림'),
+          SizedBox(
+            height: 52,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final g in ['', ...gameIcons])
+                GestureDetector(
+                  onTap: () => setState(() => icon = g),
+                  child: Container(
+                    width: 48,
+                    margin: const EdgeInsets.only(right: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                          color: icon == g ? Theme.of(context).colorScheme.primary : Colors.black12,
+                          width: icon == g ? 3 : 1),
+                    ),
+                    child: g.isEmpty
+                        ? Text(kinds[kind].emoji, style: const TextStyle(fontSize: 24))
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.asset('assets/games/$g.png', width: 38, height: 38)),
+                  ),
+                ),
+            ]),
+          ),
           const SizedBox(height: 8),
           Row(children: [
             OutlinedButton(onPressed: () => _pick(true), child: Text('시작 ${hhmm(start)}')),
@@ -388,6 +476,12 @@ class _EditorState extends State<_Editor> {
           const SizedBox(height: 8),
           const Text('매주 반복 (선택 안 하면 하루만)'),
           Wrap(spacing: 4, children: [
+            ActionChip(
+                label: const Text('평일'),
+                onPressed: () => setState(() => days = {1, 2, 3, 4, 5})),
+            ActionChip(
+                label: const Text('매일'),
+                onPressed: () => setState(() => days = {1, 2, 3, 4, 5, 6, 7})),
             for (var i = 1; i <= 7; i++)
               FilterChip(
                 label: Text(dayNames[i - 1]),
@@ -411,6 +505,7 @@ class _EditorState extends State<_Editor> {
                   kind: kind, start: start, end: end, date: dkey(date),
                   days: days.toList()..sort(),
                   skips: e?.skips ?? const [],
+                  icon: icon,
                 );
                 Navigator.pop(context, _Result(n));
               },
