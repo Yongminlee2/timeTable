@@ -36,7 +36,8 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
 
   Widget block(Ev e) {
     final c = kinds[e.kind].color;
-    final big = (e.end - e.start) / 60 * ph > 30;
+    final h = (e.end - e.start) / 60 * ph;
+    final big = h > 40;
     return Container(
       padding: const EdgeInsets.fromLTRB(2, 1, 1, 1),
       decoration: BoxDecoration(
@@ -51,10 +52,17 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
         else
           Text(kinds[e.kind].emoji, style: const TextStyle(fontSize: 11, height: 1.1)),
         if (big)
-          Text(e.title,
-              maxLines: 3,
-              overflow: TextOverflow.clip,
-              style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w800, color: deep(c))),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: e.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              TextSpan(
+                  text: '\n${hhmm(e.start)}\n${hhmm(e.end)}',
+                  style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w500)),
+            ]),
+            style: TextStyle(fontSize: 9, height: 1.1, color: deep(c)),
+          )
+        else if (h >= 18) // 작은 칸은 시작 시간만
+          Text(hhmm(e.start), style: TextStyle(fontSize: 8, height: 1, color: deep(c))),
       ])),
     );
   }

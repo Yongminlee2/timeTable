@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'editor.dart';
 import 'mascot.dart';
@@ -7,10 +8,17 @@ import 'model.dart';
 
 final store = Store();
 
+/// 위젯이 30분마다 깨워 주면(안드로이드 위젯 갱신 주기) 앱을 안 열어도 위젯 그림을 새로 그린다.
+@pragma('vm:entry-point')
+Future<void> widgetRefresh(Uri? _) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Store().load(); // load() 끝에서 위젯을 다시 그린다
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await store.load();
-  runApp(const App());
+  await HomeWidget.registerInteractivityCallback(widgetRefresh);  runApp(const App());
 }
 
 // ───────── 디자인 기준 (구글/삼성 캘린더 느낌: 연한 배경 + 흰 카드 + 파스텔 블록) ─────────
@@ -228,11 +236,31 @@ class _HomeState extends State<Home> {
         ),
         child: compact
             ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                evIcon(e, 14),
+                // 아이콘 옆에 시작 시간, 제목 한 줄, 그 아래 끝 시간 (1시간 칸에도 시간이 보이게)
+                Row(children: [
+                  evIcon(e, 14),
+                  const SizedBox(width: 2),
+                  Expanded(
+                    child: FittedBox(
+                      alignment: Alignment.centerLeft,
+                      fit: BoxFit.scaleDown, // 칸이 좁으면 글씨가 줄어서 시간이 안 잘림
+                      child: Text(hhmm(e.start),
+                          style: TextStyle(fontSize: 9, height: 1, color: deep(c))),
+                    ),
+                  ),
+                ]),
                 Expanded(
-                  child: Text(e.title,
-                      overflow: TextOverflow.fade,
-                      style: TextStyle(fontSize: 10, height: 1.1, fontWeight: FontWeight.w700, color: deep(c))),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: e.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      TextSpan(
+                          text: '\n~${hhmm(e.end)}',
+                          style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w500)),
+                    ]),
+                    maxLines: 3,
+                    overflow: TextOverflow.fade,
+                    style: TextStyle(fontSize: 9.5, height: 1.15, color: deep(c)),
+                  ),
                 ),
               ])
             : Row(children: [

@@ -127,6 +127,7 @@ class Store extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final list = on(now);
+      await HomeWidget.saveWidgetData('stamp', DateTime.now().millisecondsSinceEpoch.toString());
       await renderCard(now, list, avatar);
       await renderWeek(now, on, avatar);
       await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWidget');
