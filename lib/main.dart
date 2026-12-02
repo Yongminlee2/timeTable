@@ -62,11 +62,19 @@ class _HomeState extends State<Home> {
     final shirt = cur.isNotEmpty ? kinds[cur.first.kind].color : const Color(0xFF4C8DF6);
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
+      initialIndex: 1,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('우리 시간표'),
-          bottom: const TabBar(tabs: [Tab(text: '주간'), Tab(text: '월간')]),
+          bottom: const TabBar(
+            labelStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            tabs: [
+              Tab(icon: Icon(Icons.today), text: '일간'),
+              Tab(icon: Icon(Icons.view_week), text: '주간'),
+              Tab(icon: Icon(Icons.calendar_month), text: '월간'),
+            ],
+          ),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => editEv(context, null, _sel),
@@ -103,7 +111,7 @@ class _HomeState extends State<Home> {
               Mascot(face: mood.face, shirt: shirt, size: 64),
             ]),
           ),
-          Expanded(child: TabBarView(children: [_weekView(now), _monthView()])),
+          Expanded(child: TabBarView(children: [_dayView(now), _weekView(now), _monthView()])),
         ]),
       ),
     );
@@ -128,6 +136,77 @@ class _HomeState extends State<Home> {
           ],
         ),
       );
+
+  // ───────── 일간 (시간대별 막대) ─────────
+  static const _h0 = 6, _h1 = 23, _hh = 60.0; // 6시~23시, 한 시간 60px
+
+  Widget _dayView(DateTime now) {
+    final list = store.on(_sel);
+    final isToday = dkey(_sel) == dkey(now);
+    double y(int min) => ((min - _h0 * 60) / 60 * _hh).clamp(0, (_h1 - _h0 + 1) * _hh);
+    return Column(children: [
+      _nav('${_sel.month}/${_sel.day}(${dayNames[_sel.weekday - 1]})',
+          () => setState(() => _sel = _sel.subtract(const Duration(days: 1))),
+          () => setState(() => _sel = _sel.add(const Duration(days: 1))),
+          () => setState(() => _sel = dday(DateTime.now()))),
+      Expanded(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 90),
+          child: SizedBox(
+            height: (_h1 - _h0 + 1) * _hh,
+            child: Stack(children: [
+              for (var h = _h0; h <= _h1; h++)
+                Positioned(
+                  top: (h - _h0) * _hh,
+                  left: 0,
+                  right: 0,
+                  child: Row(children: [
+                    SizedBox(width: 44, child: Text('${h.toString().padLeft(2, '0')}:00', style: const TextStyle(fontSize: 12, color: Colors.black45))),
+                    const Expanded(child: Divider(height: 1)),
+                  ]),
+                ),
+              // ponytail: 시간이 겹치는 일정은 겹쳐 그림, 필요하면 나란히 배치로 업그레이드
+              for (final e in list)
+                Positioned(
+                  top: y(e.start),
+                  height: (y(e.end) - y(e.start)).clamp(34, 2000),
+                  left: 50,
+                  right: 0,
+                  child: GestureDetector(
+                    onTap: () => editEv(context, e, _sel),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: kinds[e.kind].color.withValues(alpha: .88),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        evIcon(e, 28),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('${e.title}\n${hhmm(e.start)}-${hhmm(e.end)}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, height: 1.2)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              if (isToday)
+                Positioned(
+                  top: y(now.hour * 60 + now.minute),
+                  left: 40,
+                  right: 0,
+                  child: const Row(children: [
+                    Icon(Icons.circle, size: 10, color: Colors.red),
+                    Expanded(child: Divider(height: 2, thickness: 2, color: Colors.red)),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    ]);
+  }
 
   // ───────── 주간 ─────────
   Widget _weekView(DateTime now) {

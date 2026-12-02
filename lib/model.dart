@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'widget_card.dart';
 
 String dkey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -135,6 +136,7 @@ class Store extends ChangeNotifier {
           '${m.emoji} ${now.month}/${now.day}(${dayNames[now.weekday - 1]})');
       await HomeWidget.saveWidgetData('msg', m.msg);
       await HomeWidget.saveWidgetData('avatar', avatar);
+      await renderCard(now, list, avatar);
       await HomeWidget.saveWidgetData('lines', lines.isEmpty ? '오늘은 일정이 없어요' : lines);
       await HomeWidget.updateWidget(
           qualifiedAndroidName: 'com.peep.kidtable.TimetableWidget', iOSName: 'TimetableWidget');
