@@ -10,13 +10,18 @@ Future<ui.Image> _img(String asset) async {
 }
 
 /// 이번 주 7일 시간표 격자를 한 장의 그림으로 만들어 위젯('week')에 넘긴다.
-Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar) async {
+Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar, int? viewStart, int? viewEnd) async {
   final mon = dday(now).subtract(Duration(days: now.weekday - 1));
   final days = [for (var i = 0; i < 7; i++) mon.add(Duration(days: i))];
-  final per = [for (final d in days) on(d)];
+  final raw = [for (final d in days) on(d)];
+  final rawAll = raw.expand((e) => e).toList();
+  final auto0 = rawAll.fold(8, (m, e) => e.start ~/ 60 < m ? e.start ~/ 60 : m).clamp(0, 23);
+  final auto1 = rawAll.fold(17, (m, e) => (e.end - 1) ~/ 60 > m ? (e.end - 1) ~/ 60 : m).clamp(auto0, 23);
+  final h0 = viewStart ?? auto0; // 직접 정한 시간이 있으면 그걸 쓴다
+  final h1 = viewEnd != null ? viewEnd - 1 : auto1;
+  // 보이는 시간 밖 일정은 그리지 않는다
+  final per = [for (final l in raw) l.where((e) => e.end > h0 * 60 && e.start < (h1 + 1) * 60).toList()];
   final all = per.expand((e) => e).toList();
-  final h0 = all.fold(8, (m, e) => e.start ~/ 60 < m ? e.start ~/ 60 : m).clamp(0, 23);
-  final h1 = all.fold(17, (m, e) => (e.end - 1) ~/ 60 > m ? (e.end - 1) ~/ 60 : m).clamp(h0, 23);
   const w = 360.0, h = 340.0, left = 22.0, headH = 80.0, pad = 8.0;
   final gridH = h - headH - pad;
   final ph = gridH / (h1 - h0 + 1);

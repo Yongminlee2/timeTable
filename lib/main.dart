@@ -184,7 +184,7 @@ class _HomeState extends State<Home> {
         builder: (_) => GridView.count(
           crossAxisCount: 4,
           shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewPadding.bottom),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
           children: [
@@ -209,6 +209,51 @@ class _HomeState extends State<Home> {
         ),
       );
 
+  /// 시간표에 보일 시간 범위를 직접 고르는 창
+  void _hoursSheet() {
+    var s = (store.viewStart ?? 8).toDouble(), e = (store.viewEnd ?? 24).toDouble();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, set) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + MediaQuery.of(ctx).viewPadding.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('시간표에 보이는 시간', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('${s.round()}시 ~ ${e.round()}시',
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: brand)),
+            RangeSlider(
+              values: RangeValues(s, e),
+              min: 0,
+              max: 24,
+              divisions: 24,
+              labels: RangeLabels('${s.round()}시', '${e.round()}시'),
+              onChanged: (v) => set(() {
+                // 최소 1시간은 보이게
+                s = v.start;
+                e = v.end - v.start < 1 ? (v.start + 1).clamp(1, 24) : v.end;
+                if (e - s < 1) s = e - 1;
+              }),
+              onChangeEnd: (_) => store.setView(s.round(), e.round()),
+            ),
+            Row(children: [
+              TextButton(
+                onPressed: () {
+                  store.setView(null, null);
+                  Navigator.pop(ctx);
+                },
+                child: const Text('자동 (일정에 맞춤)'),
+              ),
+              const Spacer(),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('확인')),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
   // ───────── 공통: 날짜 이동 줄 ─────────
   Widget _nav(String title, int step) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -219,6 +264,12 @@ class _HomeState extends State<Home> {
               child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           ),
+          if (_tab != 2)
+            IconButton(
+              tooltip: '보이는 시간',
+              onPressed: _hoursSheet,
+              icon: const Icon(Icons.schedule, color: brand),
+            ),
           TextButton(
             onPressed: () => setState(() => _sel = dday(DateTime.now())),
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -274,10 +325,12 @@ class _HomeState extends State<Home> {
     );
   }
   // ───────── 일간 ─────────
-  static const _h0 = 6, _h1 = 22, _hh = 64.0;
+  int get _h0 => store.viewStart ?? 6;
+  int get _h1 => (store.viewEnd ?? 23) - 1;
+  static const _hh = 64.0;
 
   Widget _dayView(DateTime now) {
-    final list = store.on(_sel);
+    final list = store.on(_sel).where((e) => e.end > _h0 * 60 && e.start < (_h1 + 1) * 60).toList();
     final isToday = dkey(_sel) == dkey(now);
     double y(int min) => ((min - _h0 * 60) / 60 * _hh).clamp(0, (_h1 - _h0 + 1) * _hh);
     return Column(children: [
@@ -336,8 +389,10 @@ class _HomeState extends State<Home> {
     final mon = _monday(_sel);
     final sun = mon.add(const Duration(days: 6));
     final all = [for (var i = 0; i < 7; i++) ...store.on(mon.add(Duration(days: i)))];
-    _wh0 = all.fold(8, (m, e) => e.start ~/ 60 < m ? e.start ~/ 60 : m).clamp(0, 23);
-    _wh1 = all.fold(17, (m, e) => (e.end - 1) ~/ 60 > m ? (e.end - 1) ~/ 60 : m).clamp(_wh0, 23);
+    final auto0 = all.fold(8, (m, e) => e.start ~/ 60 < m ? e.start ~/ 60 : m).clamp(0, 23);
+    final auto1 = all.fold(17, (m, e) => (e.end - 1) ~/ 60 > m ? (e.end - 1) ~/ 60 : m).clamp(auto0, 23);
+    _wh0 = store.viewStart ?? auto0; // 직접 정한 시간이 있으면 그걸 쓴다
+    _wh1 = store.viewEnd != null ? store.viewEnd! - 1 : auto1;
     double y(int min) => ((min - _wh0 * 60) / 60 * _wph).clamp(0, (_wh1 - _wh0 + 1) * _wph);
     return Column(children: [
       _nav('${mon.month}/${mon.day} ~ ${sun.month}/${sun.day}', 7),
@@ -419,7 +474,7 @@ class _HomeState extends State<Home> {
   }
 
   Widget _weekCol(DateTime d, DateTime now, double Function(int) y) {
-    final list = store.on(d);
+    final list = store.on(d).where((e) => e.end > _wh0 * 60 && e.start < (_wh1 + 1) * 60).toList();
     final isToday = dkey(d) == dkey(now);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

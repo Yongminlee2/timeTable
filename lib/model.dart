@@ -77,11 +77,14 @@ class Store extends ChangeNotifier {
   final List<Ev> events = [];
   SharedPreferences? _p;
   int avatar = 0;
+  int? viewStart, viewEnd; // 시간표에 보이는 시간 (시, 끝은 포함 안 함). null 이면 일정에 맞춰 자동
   static const avatarCount = 11;
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
     avatar = _p!.getInt('avatar') ?? 0;
+    viewStart = _p!.getInt('vs');
+    viewEnd = _p!.getInt('ve');
     final s = _p!.getString('events');
     if (s != null) {
       events.addAll((jsonDecode(s) as List).map((e) => Ev.fromJson(e)));
@@ -92,6 +95,21 @@ class Store extends ChangeNotifier {
   void setAvatar(int i) {
     avatar = i;
     _p?.setInt('avatar', i);
+    notifyListeners();
+    pushWidget();
+  }
+
+  void setView(int? s, int? e) {
+    viewStart = s;
+    viewEnd = e;
+    if (s == null || e == null) {
+      viewStart = viewEnd = null;
+      _p?.remove('vs');
+      _p?.remove('ve');
+    } else {
+      _p?.setInt('vs', s);
+      _p?.setInt('ve', e);
+    }
     notifyListeners();
     pushWidget();
   }
@@ -133,7 +151,7 @@ class Store extends ChangeNotifier {
       final list = on(now);
       await HomeWidget.saveWidgetData('stamp', DateTime.now().millisecondsSinceEpoch.toString());
       await renderCard(now, list, avatar);
-      await renderWeek(now, on, avatar);
+      await renderWeek(now, on, avatar, viewStart, viewEnd);
       await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWidget');
       await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWeekWidget');
     } catch (_) {} // 위젯 없는 환경(테스트 등)에서는 무시
