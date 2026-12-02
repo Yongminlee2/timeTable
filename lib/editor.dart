@@ -127,7 +127,6 @@ class _EditorState extends State<_Editor> {
           ],
           TextField(
               controller: title,
-              autofocus: e == null,
               decoration: const InputDecoration(labelText: '무엇을 하나요? (예: 영어학원)')),
           const SizedBox(height: 12),
           Wrap(spacing: 6, children: [
@@ -136,6 +135,7 @@ class _EditorState extends State<_Editor> {
                 avatar: ico(kinds[i].icon, 20),
                 label: Text(kinds[i].name),
                 selected: kind == i,
+                showCheckmark: false,
                 onSelected: (_) => setState(() {
                   kind = i;
                   if (title.text.isEmpty) title.text = kinds[i].name;

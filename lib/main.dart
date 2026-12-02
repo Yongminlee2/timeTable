@@ -86,21 +86,14 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => editEv(context, null, _sel),
-        backgroundColor: brand,
-        foregroundColor: Colors.white,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, size: 30),
-      ),
       body: SafeArea(
         child: Column(children: [
           _header(now),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<int>(
+            child: Row(children: [
+              Expanded(
+                child: SegmentedButton<int>(
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 0, label: Text('일간')),
@@ -118,7 +111,15 @@ class _HomeState extends State<Home> {
                   textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
-            ),
+              ),
+              const SizedBox(width: 10),
+              IconButton.filled(
+                tooltip: '일정 추가',
+                onPressed: () => editEv(context, null, _sel),
+                style: IconButton.styleFrom(backgroundColor: brand, foregroundColor: Colors.white, fixedSize: const Size(48, 48)),
+                icon: const Icon(Icons.add, size: 28),
+              ),
+            ]),
           ),
           Expanded(child: [_dayView(now), _weekView(now), _monthView(now)][_tab]),
         ]),
@@ -421,7 +422,7 @@ class _HomeState extends State<Home> {
               color: Colors.white,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(18))),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 70),
+            padding: const EdgeInsets.only(bottom: 8),
             child: SizedBox(
               height: total,
               child: Row(children: [
@@ -550,7 +551,7 @@ class _HomeState extends State<Home> {
                       color: d.weekday == 7 ? const Color(0xFFEF4444) : d.weekday == 6 ? brand : sub)),
             ),
             markerBuilder: (_, d, evs) => Positioned(
-              bottom: 5,
+              bottom: 1,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 for (final e in evs.take(3))
                   Container(
