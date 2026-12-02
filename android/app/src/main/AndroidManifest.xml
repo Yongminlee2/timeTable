@@ -25,13 +25,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <receiver android:name=".TimetableWidget" android:exported="true">
+        <receiver android:name=".TimetableWidget" android:label="시간표 · 지금/다음" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/timetable_widget_info" />
         </receiver>
-<receiver android:name=".TimetableWeekWidget" android:exported="true">
+<receiver android:name=".TimetableWeekWidget" android:label="시간표 · 주간 한눈에" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
