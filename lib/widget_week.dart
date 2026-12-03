@@ -22,10 +22,10 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   // 보이는 시간 밖 일정은 그리지 않는다
   final per = [for (final l in raw) l.where((e) => e.end > h0 * 60 && e.start < (h1 + 1) * 60).toList()];
   final all = per.expand((e) => e).toList();
-  const w = 360.0, h = 340.0, left = 22.0, headH = 80.0, pad = 8.0;
-  final gridH = h - headH - pad;
+  const w = 360.0, h = 340.0, left = 24.0, headH = 74.0, pad = 8.0;
+  final gridH = h - headH - pad - 6;
   final ph = gridH / (h1 - h0 + 1);
-  final colW = (w - left - pad) / 7;
+  final colW = (w - 2 * pad - left) / 7;
   double y(int min) => ((min - h0 * 60) / 60 * ph).clamp(0, gridH);
 
   final m = moodAt(now, on(now));
@@ -43,17 +43,18 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
     final c = kinds[e.kind].color;
     final h = (e.end - e.start) / 60 * ph;
     final tall = h > 34;
-    final time = TextStyle(fontSize: 6.5, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .92));
+    final time = TextStyle(fontSize: 7, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .92));
     final title = Text(e.title,
         textAlign: TextAlign.center,
         maxLines: tall ? 2 : 1,
-        style: const TextStyle(fontSize: 8.5, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white));
+        style: const TextStyle(fontSize: 9.5, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white));
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 1.5),
+      padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
       decoration: BoxDecoration(
         gradient: LinearGradient(
             begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(c, Colors.white, .2)!, c]),
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(9),
+        boxShadow: [BoxShadow(color: c.withValues(alpha: .3), blurRadius: 3, offset: const Offset(0, 1))],
       ),
       clipBehavior: Clip.hardEdge,
       child: Stack(children: [
@@ -87,32 +88,43 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
       child: Container(
         width: w,
         height: h,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)),
+        decoration: BoxDecoration(color: const Color(0xFFF4F3FF), borderRadius: BorderRadius.circular(26)),
         child: Stack(children: [
-          // 위: 캐릭터 + 한마디
+          // 앱 주간 화면처럼: 연한 배경 + 흰 카드
+          const Positioned(
+            top: 34,
+            left: pad,
+            right: pad,
+            bottom: pad,
+            child: DecoratedBox(
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(18)))),
+          ),
+          // 위: 캐릭터 + 한마디 + 이번 주 날짜
           Positioned(
-            top: 6,
-            left: 8,
-            right: 10,
-            height: 34,
+            top: 4,
+            left: 12,
+            right: 14,
+            height: 28,
             child: Row(children: [
-              ClipOval(child: RawImage(image: av, width: 30, height: 30, fit: BoxFit.cover)),
-              const SizedBox(width: 6),
-              RawImage(image: mi, width: 20, height: 20),
+              ClipOval(child: RawImage(image: av, width: 24, height: 24, fit: BoxFit.cover)),
+              const SizedBox(width: 5),
+              RawImage(image: mi, width: 16, height: 16),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(m.msg,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
               ),
+              Text('${mon.month}/${mon.day} ~ ${days[6].month}/${days[6].day}',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: brand)),
             ]),
           ),
           // 요일 머리글
           for (var i = 0; i < 7; i++)
             Positioned(
-              top: 40,
-              left: left + i * colW,
+              top: 38,
+              left: pad + left + i * colW,
               width: colW,
               height: 38,
               child: Column(children: [
@@ -139,7 +151,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
           // 격자
           Positioned(
             top: headH,
-            left: 0,
+            left: pad,
             right: pad,
             height: gridH,
             child: Stack(children: [
@@ -147,8 +159,8 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
                 Positioned(
                     top: (hr - h0) * ph,
                     left: 0,
-                    width: left - 3,
-                    child: Text('$hr', textAlign: TextAlign.right, style: const TextStyle(fontSize: 8, color: sub))),
+                    width: left - 4,
+                    child: Text('$hr', textAlign: TextAlign.right, style: const TextStyle(fontSize: 9, color: sub))),
                 Positioned(
                     top: (hr - h0) * ph,
                     left: left,
@@ -157,6 +169,12 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
                     child: const ColoredBox(color: Color(0xFFEEF0F5))),
               ],
               for (var i = 0; i < 7; i++) ...[
+                Positioned(
+                    top: 0,
+                    bottom: 0,
+                    left: left + i * colW,
+                    width: 1,
+                    child: const ColoredBox(color: Color(0xFFEEF0F5))),
                 if (dkey(days[i]) == dkey(now))
                   Positioned(
                       top: 0,
@@ -175,7 +193,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
               ],
               if (nowY > 0 && nowY < gridH)
                 Positioned(
-                    top: nowY, left: left, right: 0, height: 1.6, child: const ColoredBox(color: red)),
+                    top: nowY, left: left, right: 0, height: 2, child: const ColoredBox(color: red)),
             ]),
           ),
         ]),
