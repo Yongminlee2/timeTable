@@ -5,6 +5,7 @@ import 'model.dart';
 // ───────── 추가 / 수정 ─────────
 const gameIcons = [
   'school', 'backpack', 'rice', 'home', 'taekwondo', 'boxing', 'swim', 'soccer', 'abc', 'memo', 'cube', //  수업용 (Fluent 3D, MIT)
+  'st_star', 'st_rainbow', 'st_trophy', 'st_heart', 'st_fire', 'st_rocket', 'st_clover', 'st_medal', 'st_firework', 'st_thumb', // 삐약 스티커
   'egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt', // 로블록스 게임
 ];
 

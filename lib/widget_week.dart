@@ -42,7 +42,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   Widget block(Ev e) {
     final c = kinds[e.kind].color;
     final h = (e.end - e.start) / 60 * ph;
-    final tall = h > 64;
+    final tall = h > 84;
     Widget pic(double s) => e.icon.isNotEmpty
         ? ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: s, height: s))
         : RawImage(image: ki[kinds[e.kind].icon], width: s, height: s);

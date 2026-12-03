@@ -36,7 +36,7 @@ class App extends StatelessWidget {
         title: '우리 시간표',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorSchemeSeed: brand,
+          colorScheme: ColorScheme.fromSeed(seedColor: brand).copyWith(primary: const Color(0xFFF5A300), onPrimary: ink, secondaryContainer: const Color(0xFFFFE9A8)),
           useMaterial3: true,
           scaffoldBackgroundColor: bgColor,
           textTheme: Typography.blackMountainView.apply(bodyColor: ink, displayColor: ink),
@@ -292,7 +292,7 @@ class _HomeState extends State<Home> {
             ),
           TextButton(
             onPressed: () => setState(() => _sel = dday(DateTime.now())),
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: ink, textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
             child: const Text('오늘'),
           ),
           IconButton(onPressed: () => _move(step), icon: const Icon(Icons.chevron_right, color: sub)),
@@ -319,6 +319,42 @@ class _HomeState extends State<Home> {
           ],
         ),
         child: LayoutBuilder(builder: (_, box) {
+          if (!compact) {
+            // 넓은 칸(일간·월간 목록): 그림 · 이름 · 시간을 가로로
+            if (box.maxHeight < 62) {
+              return Row(children: [
+                evIcon(e, 28),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
+                ),
+                Text('${hhmm(e.start)}~${hhmm(e.end)}', style: time.copyWith(fontSize: 13)),
+              ]);
+            }
+            return Row(children: [
+              Container(
+                width: 46,
+                height: 46,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .28), shape: BoxShape.circle),
+                child: evIcon(e, 36),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 19, height: 1.15, fontWeight: FontWeight.w900, color: Colors.white)),
+                  const SizedBox(height: 2),
+                  Text('${hhmm(e.start)} ~ ${hhmm(e.end)}', style: time.copyWith(fontSize: 14)),
+                ]),
+              ),
+            ]);
+          }
           final tall = box.maxHeight > (compact ? 58 : 76); // 칸이 짧으면 그림은 빼고 글씨만
           final title = Text(e.title,
               textAlign: TextAlign.center,
@@ -481,7 +517,7 @@ class _HomeState extends State<Home> {
             style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: d.weekday == 7 ? const Color(0xFFEF4444) : d.weekday == 6 ? brand : sub)),
+                color: d.weekday == 7 ? const Color(0xFFEF4444) : d.weekday == 6 ? const Color(0xFF4D8DFF) : sub)),
         const SizedBox(height: 3),
         Container(
           width: 26,
@@ -489,7 +525,7 @@ class _HomeState extends State<Home> {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: today ? brand : null, shape: BoxShape.circle),
           child: Text('${d.day}',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: today ? Colors.white : ink)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ink)),
         ),
       ]),
     );
@@ -557,9 +593,10 @@ class _HomeState extends State<Home> {
           daysOfWeekHeight: 28,
           calendarStyle: CalendarStyle(
             outsideDaysVisible: false,
-            todayDecoration: BoxDecoration(color: brand.withValues(alpha: .15), shape: BoxShape.circle),
-            todayTextStyle: const TextStyle(color: brand, fontWeight: FontWeight.w800),
+            todayDecoration: BoxDecoration(color: brand.withValues(alpha: .3), shape: BoxShape.circle),
+            todayTextStyle: const TextStyle(color: ink, fontWeight: FontWeight.w800),
             selectedDecoration: const BoxDecoration(color: brand, shape: BoxShape.circle),
+            selectedTextStyle: const TextStyle(color: ink, fontWeight: FontWeight.w900),
             weekendTextStyle: const TextStyle(color: Color(0xFFEF4444)),
             markersMaxCount: 3,
           ),
@@ -569,7 +606,7 @@ class _HomeState extends State<Home> {
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: d.weekday == 7 ? const Color(0xFFEF4444) : d.weekday == 6 ? brand : sub)),
+                      color: d.weekday == 7 ? const Color(0xFFEF4444) : d.weekday == 6 ? const Color(0xFF4D8DFF) : sub)),
             ),
             markerBuilder: (_, d, evs) => Positioned(
               bottom: 1,
