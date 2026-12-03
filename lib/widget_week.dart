@@ -43,7 +43,10 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
     final c = kinds[e.kind].color;
     final h = (e.end - e.start) / 60 * ph;
     final tall = h > 64;
-    final time = TextStyle(fontSize: 9.5, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .95));
+    Widget pic(double s) => e.icon.isNotEmpty
+        ? ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: s, height: s))
+        : RawImage(image: ki[kinds[e.kind].icon], width: s, height: s);
+    final time = TextStyle(fontSize: 11.5, height: 1, fontWeight: FontWeight.w800, color: Colors.white);
     final title = Text(e.title,
         textAlign: TextAlign.center,
         maxLines: tall ? 2 : 1,
@@ -58,7 +61,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
       ),
       clipBehavior: Clip.hardEdge,
       child: Stack(children: [
-        if (h > 44) ...[ // 칸이 작으면 시간은 앱에서 보고, 위젯엔 제목만
+        if (h > 50) ...[ // 칸이 작으면 시간은 앱에서 보고, 위젯엔 제목만
           Align(alignment: Alignment.topCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.start), style: time))),
           Align(alignment: Alignment.bottomCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.end), style: time))),
         ],
@@ -67,13 +70,9 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
             fit: BoxFit.scaleDown,
             child: SizedBox(
               width: tall ? colW - 6 : null,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (tall)
-                  e.icon.isNotEmpty
-                      ? ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: 20, height: 20))
-                      : RawImage(image: ki[kinds[e.kind].icon], width: 20, height: 20),
-                title,
-              ]),
+              child: !tall && h > 50 // 중간 높이: 아이콘을 제목 옆에
+                  ? Row(mainAxisSize: MainAxisSize.min, children: [pic(22), const SizedBox(width: 3), title])
+                  : Column(mainAxisSize: MainAxisSize.min, children: [if (tall) pic(27), title]),
             ),
           ),
         ),

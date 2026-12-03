@@ -4,7 +4,7 @@ import 'model.dart';
 
 // ───────── 추가 / 수정 ─────────
 const gameIcons = [
-  'school', 'backpack', 'home', 'taekwondo', 'boxing', 'swim', 'soccer', 'abc', 'memo', 'cube', //  수업용 (Fluent 3D, MIT)
+  'school', 'backpack', 'rice', 'home', 'taekwondo', 'boxing', 'swim', 'soccer', 'abc', 'memo', 'cube', //  수업용 (Fluent 3D, MIT)
   'egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt', // 로블록스 게임
 ];
 
@@ -16,7 +16,7 @@ Widget evIcon(Ev e, double size) => e.icon.isEmpty
 
 /// 한 번 누르면 이름·종류·시간이 채워지는 자주 쓰는 일정
 const presets = [
-  ('학교', 0, 520, 800, 'school'), ('맞춤형', 0, 800, 850, 'backpack'), ('이모집', 5, 1100, 1140, 'home'),
+  ('학교', 0, 520, 800, 'school'), ('맞춤형', 0, 800, 850, 'backpack'), ('이모집', 5, 1100, 1140, 'rice'),
   ('태권도', 2, 820, 880, 'taekwondo'), ('복싱', 2, 900, 960, 'boxing'), ('수영', 2, 1020, 1080, 'swim'),
   ('축구', 2, 570, 720, 'soccer'), ('영어', 1, 840, 880, 'abc'), ('기탄', 1, 1000, 1050, 'memo'),
   ('큐브', 1, 910, 990, 'cube'), ('숙제', 1, 1140, 1200, ''), ('저녁밥', 3, 1110, 1170, ''), ('게임', 4, 1200, 1260, ''),
