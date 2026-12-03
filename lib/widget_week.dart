@@ -42,12 +42,12 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   Widget block(Ev e) {
     final c = kinds[e.kind].color;
     final h = (e.end - e.start) / 60 * ph;
-    final tall = h > 52;
-    final time = TextStyle(fontSize: 7, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .92));
+    final tall = h > 64;
+    final time = TextStyle(fontSize: 9.5, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .95));
     final title = Text(e.title,
         textAlign: TextAlign.center,
         maxLines: tall ? 2 : 1,
-        style: const TextStyle(fontSize: 9.5, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white));
+        style: TextStyle(fontSize: tall ? 14 : 12, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
       decoration: BoxDecoration(
@@ -58,7 +58,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
       ),
       clipBehavior: Clip.hardEdge,
       child: Stack(children: [
-        if (h > 32) ...[ // 칸이 작으면 시간은 앱에서 보고, 위젯엔 제목만
+        if (h > 44) ...[ // 칸이 작으면 시간은 앱에서 보고, 위젯엔 제목만
           Align(alignment: Alignment.topCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.start), style: time))),
           Align(alignment: Alignment.bottomCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.end), style: time))),
         ],
@@ -70,8 +70,8 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 if (tall)
                   e.icon.isNotEmpty
-                      ? ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: 13, height: 13))
-                      : RawImage(image: ki[kinds[e.kind].icon], width: 13, height: 13),
+                      ? ClipRRect(borderRadius: BorderRadius.circular(3), child: RawImage(image: icons[e.icon], width: 20, height: 20))
+                      : RawImage(image: ki[kinds[e.kind].icon], width: 20, height: 20),
                 title,
               ]),
             ),

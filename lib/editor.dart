@@ -1,9 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'main.dart' show store;
 import 'model.dart';
 
 // ───────── 추가 / 수정 ─────────
-const gameIcons = ['egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt'];
+const gameIcons = [
+  'school', 'backpack', 'home', 'taekwondo', 'boxing', 'swim', 'soccer', 'abc', 'memo', 'cube', //  수업용 (Fluent 3D, MIT)
+  'egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt', // 로블록스 게임
+];
 
 Widget evIcon(Ev e, double size) => e.icon.isEmpty
     ? ico(kinds[e.kind].icon, size)
@@ -13,9 +16,10 @@ Widget evIcon(Ev e, double size) => e.icon.isEmpty
 
 /// 한 번 누르면 이름·종류·시간이 채워지는 자주 쓰는 일정
 const presets = [
-  ('학교', 0, 530, 780), ('영어학원', 1, 900, 990), ('수학학원', 1, 960, 1050),
-  ('태권도', 2, 1020, 1080), ('피아노', 1, 960, 1020), ('숙제', 1, 1140, 1200),
-  ('저녁밥', 3, 1110, 1170), ('게임', 4, 1200, 1260),
+  ('학교', 0, 520, 800, 'school'), ('맞춤형', 0, 800, 850, 'backpack'), ('이모집', 5, 1100, 1140, 'home'),
+  ('태권도', 2, 820, 880, 'taekwondo'), ('복싱', 2, 900, 960, 'boxing'), ('수영', 2, 1020, 1080, 'swim'),
+  ('축구', 2, 570, 720, 'soccer'), ('영어', 1, 840, 880, 'abc'), ('기탄', 1, 1000, 1050, 'memo'),
+  ('큐브', 1, 910, 990, 'cube'), ('숙제', 1, 1140, 1200, ''), ('저녁밥', 3, 1110, 1170, ''), ('게임', 4, 1200, 1260, ''),
 ];
 
 enum Scope { one, all }
@@ -113,13 +117,14 @@ class _EditorState extends State<_Editor> {
             Wrap(spacing: 6, children: [
               for (final p in presets)
                 ActionChip(
-                  avatar: ico(kinds[p.$2].icon, 20),
+                  avatar: p.$5.isEmpty ? ico(kinds[p.$2].icon, 20) : Image.asset('assets/games/${p.$5}.png', width: 20, height: 20),
                   label: Text(p.$1),
                   onPressed: () => setState(() {
                     title.text = p.$1;
                     kind = p.$2;
                     start = p.$3;
                     end = p.$4;
+                    icon = p.$5;
                   }),
                 ),
             ]),

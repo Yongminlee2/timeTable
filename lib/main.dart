@@ -302,7 +302,7 @@ class _HomeState extends State<Home> {
   /// 선명한 그라데이션 일정 칸 — 맨 위 시작 시간, 가운데 제목, 맨 아래 끝 시간
   Widget _block(Ev e, DateTime d, {bool compact = false}) {
     final c = kinds[e.kind].color;
-    final tf = compact ? 8.0 : 12.0; // 시간 글씨 크기
+    final tf = compact ? 10.0 : 13.0; // 시간 글씨 크기
     final time = TextStyle(fontSize: tf, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .9));
     return GestureDetector(
       onTap: () => editEv(context, e, d),
@@ -323,7 +323,7 @@ class _HomeState extends State<Home> {
           final title = Text(e.title,
               textAlign: TextAlign.center,
               maxLines: tall ? 2 : 1,
-              style: TextStyle(fontSize: compact ? 10 : 16, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white));
+              style: TextStyle(fontSize: compact ? 13 : 18, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white));
           return Stack(children: [
             Align(alignment: Alignment.topCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.start), style: time))),
             Align(alignment: Alignment.bottomCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.end), style: time))),
@@ -333,7 +333,7 @@ class _HomeState extends State<Home> {
                 child: SizedBox(
                   width: tall ? box.maxWidth - (compact ? 4 : 24) : null,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (tall) evIcon(e, compact ? 16 : 26),
+                    if (tall) evIcon(e, compact ? 22 : 30),
                     title,
                   ]),
                 ),
