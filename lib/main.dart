@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'editor.dart';
-import 'mascot.dart';
 import 'model.dart';
 
 final store = Store();
@@ -22,10 +21,10 @@ Future<void> main() async {
 }
 
 // ───────── 디자인 기준 (구글/삼성 캘린더 느낌: 연한 배경 + 흰 카드 + 파스텔 블록) ─────────
-const bgColor = Color(0xFFF4F3FF);
-const ink = Color(0xFF1F2430);
-const sub = Color(0xFF8A90A0);
-const brand = Color(0xFF6C5CE7);
+const bgColor = Color(0xFFFFF6E5); // 삐약 시리즈처럼 따뜻한 크림색
+const ink = Color(0xFF3A2A22);
+const sub = Color(0xFF9A8878);
+const brand = Color(0xFFFFC93C); // 병아리 노랑
 
 Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: .16), Colors.white); // 블록 배경 (불투명 파스텔)
 Color deep(Color c) => HSLColor.fromColor(c).withLightness(.28).toColor(); // 블록 글씨
@@ -105,7 +104,7 @@ class _HomeState extends State<Home> {
                 style: SegmentedButton.styleFrom(
                   backgroundColor: Colors.white,
                   selectedBackgroundColor: brand,
-                  selectedForegroundColor: Colors.white,
+                  selectedForegroundColor: ink,
                   foregroundColor: sub,
                   side: BorderSide.none,
                   textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
@@ -116,7 +115,7 @@ class _HomeState extends State<Home> {
               IconButton.filled(
                 tooltip: '일정 추가',
                 onPressed: () => editEv(context, null, _sel),
-                style: IconButton.styleFrom(backgroundColor: brand, foregroundColor: Colors.white, fixedSize: const Size(48, 48)),
+                style: IconButton.styleFrom(backgroundColor: brand, foregroundColor: ink, fixedSize: const Size(52, 52)),
                 icon: const Icon(Icons.add, size: 28),
               ),
             ]),
@@ -143,19 +142,12 @@ class _HomeState extends State<Home> {
         boxShadow: [BoxShadow(color: color.withValues(alpha: .15), blurRadius: 16, offset: const Offset(0, 6))],
       ),
       child: Row(children: [
-        GestureDetector(
-          onTap: _pickAvatar,
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: tint(color), shape: BoxShape.circle),
-            child: ClipOval(
-              child: Opacity(
-                opacity: mood.face == Face.sleep ? .55 : 1,
-                child: Image.asset('assets/roblox/a${store.avatar}.png', fit: BoxFit.cover),
-              ),
-            ),
-          ),
+        Container(
+          width: 76,
+          height: 76,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: tint(color), shape: BoxShape.circle),
+          child: Image.asset(chickOf(mood)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -175,7 +167,15 @@ class _HomeState extends State<Home> {
             ]),
           ]),
         ),
-        Mascot(face: mood.face, shirt: color, size: 44),
+        GestureDetector(
+          onTap: _pickAvatar,
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: tint(color), shape: BoxShape.circle),
+            child: ClipOval(child: Image.asset('assets/roblox/a${store.avatar}.png', fit: BoxFit.cover)),
+          ),
+        ),
       ]),
     );
   }

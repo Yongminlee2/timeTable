@@ -153,6 +153,16 @@ class Store extends ChangeNotifier {
     _changed();
   }
 
+  /// 반복 일정을 [d] 전날로 끝낸다 (지난 일정은 남김). 시작 전이면 통째로 삭제.
+  void endBefore(Ev e, DateTime d) {
+    if (dkey(d).compareTo(e.date) <= 0) {
+      events.removeWhere((x) => x.id == e.id);
+    } else {
+      e.until = dkey(d.subtract(const Duration(days: 1)));
+    }
+    _changed();
+  }
+
   void remove(Ev e) {
     events.removeWhere((x) => x.id == e.id);
     _changed();
@@ -178,6 +188,21 @@ class Mood {
   final Face face;
   final String icon, msg; // icon = assets/icons/<icon>.png
   const Mood(this.face, this.icon, this.msg);
+}
+
+/// 병아리 그림 (assets/chick) — 상태별 포즈
+String chickOf(Mood m) {
+  final n = switch (m.face) {
+    Face.sleep => 'sleep',
+    Face.study => m.icon == 'pencil' ? 'write' : 'book',
+    Face.sport => 'cheer',
+    Face.eat => 'clap',
+    Face.play => 'listen',
+    Face.rush => 'think',
+    Face.free => 'idle',
+    Face.done => 'cheerup',
+  };
+  return 'assets/chick/chick_$n.png';
 }
 
 /// 지금 시각과 오늘 일정으로 캐릭터 상태를 고른다.

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'main.dart' show store;
+import 'main.dart' show store, ink, sub, brand, bgColor;
 import 'model.dart';
 
 // ───────── 추가 / 수정 ─────────
@@ -26,17 +26,36 @@ enum Scope { one, all }
 
 Future<Scope?> _ask(BuildContext c, String what) => showDialog<Scope>(
       context: c,
-      builder: (_) => SimpleDialog(title: Text('반복 일정 $what'), children: [
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, Scope.one), child: const Text('이 날만')),
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, Scope.all), child: const Text('앞으로 전체')),
-      ]),
+      builder: (_) => SimpleDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('반복 일정 $what'),
+        children: [
+          for (final (s, label, sub2) in [
+            (Scope.one, '이 날만', '다른 날은 그대로'),
+            (Scope.all, '이 날부터 앞으로 전체', '지난 일정은 그대로 남아요'),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, s),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  Text(sub2, style: const TextStyle(fontSize: 13, color: Color(0xFF9A8878))),
+                ]),
+              ),
+            ),
+        ],
+      ),
     );
 
 /// [e] 가 null 이면 새 일정, 아니면 수정. [day] 는 눌린 날짜.
+/// 반복 일정을 "앞으로 전체" 바꾸면 지난 일정은 남기고 이 날부터 새 일정으로 갈아탄다.
 Future<void> editEv(BuildContext context, Ev? e, DateTime day) async {
   final r = await showModalBottomSheet<_Result>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (_) => _Editor(e, day),
   );
   if (r == null || !context.mounted) return;
@@ -44,7 +63,7 @@ Future<void> editEv(BuildContext context, Ev? e, DateTime day) async {
     if (e!.repeats) {
       final s = await _ask(context, '삭제');
       if (s == null) return;
-      s == Scope.one ? store.removeOne(e, day) : store.remove(e);
+      s == Scope.one ? store.removeOne(e, day) : store.endBefore(e, day);
     } else {
       store.remove(e);
     }
@@ -55,13 +74,15 @@ Future<void> editEv(BuildContext context, Ev? e, DateTime day) async {
     final s = await _ask(context, '변경');
     if (s == null) return;
     if (s == Scope.one) {
-      // 이 날만 바뀐 하루짜리 일정을 따로 만들고 원본에서는 그날을 뺀다
       store.removeOne(e, day);
       store.save(Ev(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
           title: n.title, kind: n.kind, start: n.start, end: n.end, date: dkey(day), icon: n.icon));
       return;
     }
+    store.endBefore(e, day); // 지난 일정은 그대로, 이 날 전에서 끝내기
+    n.id = DateTime.now().microsecondsSinceEpoch.toString();
+    n.skips = const [];
   }
   store.save(n);
 }
@@ -86,10 +107,12 @@ class _EditorState extends State<_Editor> {
   late int start = widget.e?.start ?? 9 * 60;
   late int end = widget.e?.end ?? 10 * 60;
   late Set<int> days = {...?widget.e?.days};
-  late DateTime date = widget.e == null ? widget.day : DateTime.parse(widget.e!.date);
+  // 반복 일정을 열면 "눌린 날"부터 바뀌는 걸로 시작한다
+  late DateTime date = widget.e == null || widget.e!.repeats ? widget.day : DateTime.parse(widget.e!.date);
+  late String until = widget.e?.until ?? ''; // 반복이 끝나는 날 ('' = 계속)
   late String icon = widget.e?.icon ?? '';
 
-  Future<void> _pick(bool isStart) async {
+  Future<void> _pickTime(bool isStart) async {
     final cur = isStart ? start : end;
     final t = await showTimePicker(
         context: context, initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60));
@@ -105,20 +128,59 @@ class _EditorState extends State<_Editor> {
     });
   }
 
+  Future<DateTime?> _pickDate(DateTime init) => showDatePicker(
+      context: context, initialDate: init, firstDate: DateTime(2020), lastDate: DateTime(2035));
+
+  Widget _label(String s) => Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 6),
+        child: Text(s, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: sub)),
+      );
+
+  Widget _card(String top, String main, VoidCallback onTap, {Color? color}) => Expanded(
+        child: Material(
+          color: color ?? bgColor,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(children: [
+                Text(top, style: const TextStyle(fontSize: 12, color: sub, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(main, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ink)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget _pic(String g, double s, [int? k]) => g.isEmpty
+      ? ico(kinds[k ?? kind].icon, s)
+      : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/games/$g.png', width: s, height: s));
+
+  String _md(String k) => k.isEmpty ? '계속' : '${int.parse(k.substring(5, 7))}/${int.parse(k.substring(8))}';
+
   @override
   Widget build(BuildContext context) {
     final e = widget.e;
+    final rep = days.isNotEmpty;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).viewPadding.bottom),
+      padding: EdgeInsets.fromLTRB(18, 4, 18, 14 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).viewPadding.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(e == null ? '새 일정' : '일정 고치기', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
           if (e == null) ...[
-            const Text('빠른 선택'),
-            Wrap(spacing: 6, children: [
+            _label('빠른 선택 (누르면 자동으로 채워져요)'),
+            Wrap(spacing: 8, runSpacing: 8, children: [
               for (final p in presets)
                 ActionChip(
-                  avatar: p.$5.isEmpty ? ico(kinds[p.$2].icon, 20) : Image.asset('assets/games/${p.$5}.png', width: 20, height: 20),
-                  label: Text(p.$1),
+                  avatar: _pic(p.$5, 24, p.$2),
+                  label: Text(p.$1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  backgroundColor: bgColor,
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   onPressed: () => setState(() {
                     title.text = p.$1;
                     kind = p.$2;
@@ -128,109 +190,145 @@ class _EditorState extends State<_Editor> {
                   }),
                 ),
             ]),
-            const SizedBox(height: 8),
           ],
+          _label('이름'),
           TextField(
-              controller: title,
-              decoration: const InputDecoration(labelText: '무엇을 하나요? (예: 영어학원)')),
-          const SizedBox(height: 12),
-          Wrap(spacing: 6, children: [
+            controller: title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              hintText: '예: 영어학원',
+              filled: true,
+              fillColor: bgColor,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+            ),
+          ),
+          _label('종류 (색깔)'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (var i = 0; i < kinds.length; i++)
               ChoiceChip(
-                avatar: ico(kinds[i].icon, 20),
-                label: Text(kinds[i].name),
+                avatar: ico(kinds[i].icon, 22),
+                label: Text(kinds[i].name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 selected: kind == i,
                 showCheckmark: false,
+                selectedColor: kinds[i].color.withValues(alpha: .28),
+                backgroundColor: bgColor,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                 onSelected: (_) => setState(() {
                   kind = i;
                   if (title.text.isEmpty) title.text = kinds[i].name;
                 }),
               ),
           ]),
-          const SizedBox(height: 8),
-          const Text('그림'),
-          SizedBox(
-            height: 52,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final g in ['', ...gameIcons])
-                GestureDetector(
-                  onTap: () => setState(() => icon = g),
-                  child: Container(
-                    width: 48,
-                    margin: const EdgeInsets.only(right: 6),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: icon == g ? Theme.of(context).colorScheme.primary : Colors.black12,
-                          width: icon == g ? 3 : 1),
-                    ),
-                    child: g.isEmpty
-                        ? ico(kinds[kind].icon, 32)
-                        : ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: Image.asset('assets/games/$g.png', width: 38, height: 38)),
+          _label('그림'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final g in ['', ...gameIcons])
+              GestureDetector(
+                onTap: () => setState(() => icon = g),
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: icon == g ? kinds[kind].color.withValues(alpha: .22) : bgColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: icon == g ? Border.all(color: kinds[kind].color, width: 3) : null,
                   ),
+                  child: _pic(g, 36),
                 ),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Row(children: [
-            OutlinedButton(onPressed: () => _pick(true), child: Text('시작 ${hhmm(start)}')),
-            const SizedBox(width: 8),
-            OutlinedButton(onPressed: () => _pick(false), child: Text('끝 ${hhmm(end)}')),
-          ]),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.event),
-            label: Text(days.isEmpty ? '${date.month}/${date.day}' : '${date.month}/${date.day}부터'),
-            onPressed: () async {
-              final d = await showDatePicker(
-                  context: context,
-                  initialDate: date,
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime(2035));
-              if (d != null) setState(() => date = d);
-            },
-          ),
-          const SizedBox(height: 8),
-          const Text('매주 반복 (선택 안 하면 하루만)'),
-          Wrap(spacing: 4, children: [
-            ActionChip(
-                label: const Text('평일'),
-                onPressed: () => setState(() => days = {1, 2, 3, 4, 5})),
-            ActionChip(
-                label: const Text('매일'),
-                onPressed: () => setState(() => days = {1, 2, 3, 4, 5, 6, 7})),
-            for (var i = 1; i <= 7; i++)
-              FilterChip(
-                label: Text(dayNames[i - 1]),
-                selected: days.contains(i),
-                onSelected: (v) => setState(() => v ? days.add(i) : days.remove(i)),
               ),
           ]),
-          const SizedBox(height: 12),
+          _label('시간'),
+          Row(children: [
+            _card('시작', hhmm(start), () => _pickTime(true)),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('~', style: TextStyle(fontSize: 22, color: sub))),
+            _card('끝', hhmm(end), () => _pickTime(false)),
+          ]),
+          _label('반복 요일 (하나도 안 고르면 하루만)'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (label, set) in [('평일', {1, 2, 3, 4, 5}), ('매일', {1, 2, 3, 4, 5, 6, 7}), ('반복 없음', <int>{})])
+              ActionChip(
+                label: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                backgroundColor: bgColor,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                onPressed: () => setState(() => days = {...set}),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (var i = 1; i <= 7; i++)
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => days.contains(i) ? days.remove(i) : days.add(i)),
+                  child: Container(
+                    height: 46,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: days.contains(i) ? brand : bgColor,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(dayNames[i - 1],
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: days.contains(i) ? ink : i == 7 ? const Color(0xFFEF4444) : sub)),
+                  ),
+                ),
+              ),
+          ]),
+          _label(rep ? '언제부터 언제까지?' : '날짜'),
+          Row(children: [
+            _card(rep ? '시작하는 날' : '날짜', '${date.month}/${date.day}', () async {
+              final d = await _pickDate(date);
+              if (d != null) setState(() => date = d);
+            }),
+            if (rep) ...[
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('~', style: TextStyle(fontSize: 22, color: sub))),
+              _card('끝나는 날', _md(until), () async {
+                final d = await _pickDate(until.isEmpty ? date.add(const Duration(days: 30)) : DateTime.parse(until));
+                if (d != null) setState(() => until = dkey(d));
+              }),
+            ],
+          ]),
+          if (rep && until.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(onPressed: () => setState(() => until = ''), child: const Text('끝나는 날 없이 계속하기')),
+            ),
+          const SizedBox(height: 16),
           Row(children: [
             if (e != null)
               TextButton(
                 onPressed: () => Navigator.pop(context, _Result(e, true)),
-                child: const Text('삭제', style: TextStyle(color: Colors.red)),
+                child: const Text('삭제', style: TextStyle(color: Colors.red, fontSize: 16, fontWeight: FontWeight.w800)),
               ),
-            const Spacer(),
-            FilledButton(
-              onPressed: () {
-                final n = Ev(
-                  id: e?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-                  title: title.text.trim().isEmpty ? kinds[kind].name : title.text.trim(),
-                  kind: kind, start: start, end: end, date: dkey(date),
-                  days: days.toList()..sort(),
-                  skips: e?.skips ?? const [],
-                  until: e?.until ?? '',
-                  icon: icon,
-                );
-                Navigator.pop(context, _Result(n));
-              },
-              child: const Text('저장'),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: brand,
+                  foregroundColor: ink,
+                  minimumSize: const Size.fromHeight(56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
+                onPressed: () {
+                  final n = Ev(
+                    id: e?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+                    title: title.text.trim().isEmpty ? kinds[kind].name : title.text.trim(),
+                    kind: kind, start: start, end: end, date: dkey(date),
+                    days: days.toList()..sort(),
+                    skips: e?.skips ?? const [],
+                    until: rep ? until : '',
+                    icon: icon,
+                  );
+                  Navigator.pop(context, _Result(n));
+                },
+                child: const Text('저장'),
+              ),
             ),
           ]),
         ]),

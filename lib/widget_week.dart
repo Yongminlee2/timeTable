@@ -29,7 +29,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   double y(int min) => ((min - h0 * 60) / 60 * ph).clamp(0, gridH);
 
   final m = moodAt(now, on(now));
-  final av = await _img('assets/roblox/a$avatar.png');
+  final av = await _img(chickOf(m));
   final mi = await _img('assets/icons/${m.icon}.png');
   final ki = <String, ui.Image>{for (final k in kinds) k.icon: await _img('assets/icons/${k.icon}.png')};
   final icons = <String, ui.Image>{};
@@ -37,7 +37,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
     if (e.icon.isNotEmpty && !icons.containsKey(e.icon)) icons[e.icon] = await _img('assets/games/${e.icon}.png');
   }
 
-  const red = Color(0xFFEF4444), brand = Color(0xFF5B7CFA), sub = Color(0xFF8A90A0);
+  const red = Color(0xFFEF4444), brand = Color(0xFFF5A300), sub = Color(0xFF9A8878);
 
   Widget block(Ev e) {
     final c = kinds[e.kind].color;
@@ -87,7 +87,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
       child: Container(
         width: w,
         height: h,
-        decoration: BoxDecoration(color: const Color(0xFFF4F3FF), borderRadius: BorderRadius.circular(26)),
+        decoration: BoxDecoration(color: const Color(0xFFFFF6E5), borderRadius: BorderRadius.circular(26)),
         child: Stack(children: [
           // 앱 주간 화면처럼: 연한 배경 + 흰 카드
           const Positioned(
@@ -105,7 +105,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
             right: 14,
             height: 28,
             child: Row(children: [
-              ClipOval(child: RawImage(image: av, width: 24, height: 24, fit: BoxFit.cover)),
+              RawImage(image: av, width: 30, height: 30),
               const SizedBox(width: 5),
               RawImage(image: mi, width: 16, height: 16),
               const SizedBox(width: 4),
@@ -132,18 +132,18 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
                         fontSize: 9,
                         height: 1.1,
                         fontWeight: FontWeight.w700,
-                        color: i == 6 ? red : i == 5 ? brand : sub)),
+                        color: i == 6 ? red : sub)),
                 Container(
                   width: 19,
                   height: 19,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                      color: dkey(days[i]) == dkey(now) ? brand : null, shape: BoxShape.circle),
+                      color: dkey(days[i]) == dkey(now) ? const Color(0xFFFFC93C) : null, shape: BoxShape.circle),
                   child: Text('${days[i].day}',
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: dkey(days[i]) == dkey(now) ? Colors.white : const Color(0xFF1F2430))),
+                          color: const Color(0xFF3A2A22))),
                 ),
               ]),
             ),

@@ -33,7 +33,7 @@ Future<void> renderCard(DateTime now, List<Ev> today, int avatar) async {
     if (t >= e.start && t < e.end) cur ??= e;
     if (e.start > t) next ??= e;
   }
-  final av = await _img('assets/roblox/a$avatar.png');
+  final av = await _img(chickOf(m));
   final mi = await _img('assets/icons/${m.icon}.png');
   final ki = <String, ui.Image>{for (final k in kinds) k.icon: await _img('assets/icons/${k.icon}.png')};
   final dec = await _img('assets/icons/${_decor[m.face]}.png');
