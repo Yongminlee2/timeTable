@@ -81,6 +81,7 @@ class Store extends ChangeNotifier {
   SharedPreferences? _p;
   int avatar = 0;
   int? viewStart, viewEnd; // 시간표에 보이는 시간 (시, 끝은 포함 안 함). null 이면 일정에 맞춰 자동
+  List<int> wdays = [0, 1, 2, 3, 4, 5, 6]; // 주간 화면·위젯에 보일 요일 (0=월 … 6=일)
   static const avatarCount = 11;
 
   Future<void> load() async {
@@ -88,6 +89,8 @@ class Store extends ChangeNotifier {
     avatar = _p!.getInt('avatar') ?? 0;
     viewStart = _p!.getInt('vs');
     viewEnd = _p!.getInt('ve');
+    final wd = _p!.getStringList('wd');
+    if (wd != null && wd.isNotEmpty) wdays = wd.map(int.parse).toList()..sort();
     final s = _p!.getString('events');
     if (s != null) {
       events.addAll((jsonDecode(s) as List).map((e) => Ev.fromJson(e)));
@@ -113,6 +116,14 @@ class Store extends ChangeNotifier {
       _p?.setInt('vs', s);
       _p?.setInt('ve', e);
     }
+    notifyListeners();
+    pushWidget();
+  }
+
+  void setWdays(List<int> d) {
+    if (d.isEmpty) return; // 최소 하루는 보이게
+    wdays = d.toList()..sort();
+    _p?.setStringList('wd', wdays.map((e) => '$e').toList());
     notifyListeners();
     pushWidget();
   }
@@ -154,7 +165,7 @@ class Store extends ChangeNotifier {
       final list = on(now);
       await HomeWidget.saveWidgetData('stamp', DateTime.now().millisecondsSinceEpoch.toString());
       await renderCard(now, list, avatar);
-      await renderWeek(now, on, avatar, viewStart, viewEnd);
+      await renderWeek(now, on, avatar, viewStart, viewEnd, wdays);
       await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWidget');
       await HomeWidget.updateWidget(qualifiedAndroidName: 'com.peep.timetable.TimetableWeekWidget');
     } catch (_) {} // 위젯 없는 환경(테스트 등)에서는 무시

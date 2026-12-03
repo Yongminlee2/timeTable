@@ -238,6 +238,25 @@ class _HomeState extends State<Home> {
               }),
               onChangeEnd: (_) => store.setView(s.round(), e.round()),
             ),
+            const SizedBox(height: 8),
+            const Text('보이는 요일 (위젯도 같이)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, children: [
+              for (var i = 0; i < 7; i++)
+                FilterChip(
+                  label: Text(dayNames[i]),
+                  showCheckmark: false,
+                  selected: store.wdays.contains(i),
+                  onSelected: (v) {
+                    final d = {...store.wdays};
+                    v ? d.add(i) : d.remove(i);
+                    store.setWdays(d.toList());
+                    set(() {});
+                  },
+                ),
+              ActionChip(label: const Text('월~금'), onPressed: () { store.setWdays([0, 1, 2, 3, 4]); set(() {}); }),
+              ActionChip(label: const Text('전체'), onPressed: () { store.setWdays([0, 1, 2, 3, 4, 5, 6]); set(() {}); }),
+            ]),
             Row(children: [
               TextButton(
                 onPressed: () {
@@ -406,7 +425,7 @@ class _HomeState extends State<Home> {
         ),
         child: Row(children: [
           const SizedBox(width: 30),
-          for (var i = 0; i < 7; i++)
+          for (final i in store.wdays)
             Expanded(child: _weekHead(mon.add(Duration(days: i)), now)),
         ]),
       ),
@@ -438,7 +457,7 @@ class _HomeState extends State<Home> {
                       ),
                   ]),
                 ),
-                for (var i = 0; i < 7; i++) Expanded(child: _weekCol(mon.add(Duration(days: i)), now, y)),
+                for (final i in store.wdays) Expanded(child: _weekCol(mon.add(Duration(days: i)), now, y)),
               ]),
             ),
           ),

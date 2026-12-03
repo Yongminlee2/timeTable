@@ -10,7 +10,7 @@ Future<ui.Image> _img(String asset) async {
 }
 
 /// 이번 주 7일 시간표 격자를 한 장의 그림으로 만들어 위젯('week')에 넘긴다.
-Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar, int? viewStart, int? viewEnd) async {
+Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar, int? viewStart, int? viewEnd, List<int> wd) async {
   final mon = dday(now).subtract(Duration(days: now.weekday - 1));
   final days = [for (var i = 0; i < 7; i++) mon.add(Duration(days: i))];
   final raw = [for (final d in days) on(d)];
@@ -25,7 +25,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   const w = 430.0, h = 560.0, left = 24.0, headH = 74.0, pad = 8.0;
   final gridH = h - headH - pad - 6;
   final ph = gridH / (h1 - h0 + 1);
-  final colW = (w - 2 * pad - left) / 7;
+  final colW = (w - 2 * pad - left) / wd.length;
   double y(int min) => ((min - h0 * 60) / 60 * ph).clamp(0, gridH);
 
   final m = moodAt(now, on(now));
@@ -121,10 +121,10 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
             ]),
           ),
           // 요일 머리글
-          for (var i = 0; i < 7; i++)
+          for (final i in wd)
             Positioned(
               top: 38,
-              left: pad + left + i * colW,
+              left: pad + left + wd.indexOf(i) * colW,
               width: colW,
               height: 38,
               child: Column(children: [
@@ -168,24 +168,24 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
                     height: 1,
                     child: const ColoredBox(color: Color(0xFFEEF0F5))),
               ],
-              for (var i = 0; i < 7; i++) ...[
+              for (final i in wd) ...[
                 Positioned(
                     top: 0,
                     bottom: 0,
-                    left: left + i * colW,
+                    left: left + wd.indexOf(i) * colW,
                     width: 1,
                     child: const ColoredBox(color: Color(0xFFEEF0F5))),
                 if (dkey(days[i]) == dkey(now))
                   Positioned(
                       top: 0,
                       bottom: 0,
-                      left: left + i * colW,
+                      left: left + wd.indexOf(i) * colW,
                       width: colW,
                       child: ColoredBox(color: brand.withValues(alpha: .07))),
                 for (final e in per[i])
                   Positioned(
                     top: y(e.start) + 1,
-                    left: left + i * colW + 1,
+                    left: left + wd.indexOf(i) * colW + 1,
                     width: colW - 2,
                     height: (y(e.end) - y(e.start) - 2).clamp(14, gridH),
                     child: block(e),
