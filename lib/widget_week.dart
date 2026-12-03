@@ -1,4 +1,4 @@
-﻿import 'dart:ui' as ui;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
@@ -42,7 +42,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   Widget block(Ev e) {
     final c = kinds[e.kind].color;
     final h = (e.end - e.start) / 60 * ph;
-    final tall = h > 34;
+    final tall = h > 52;
     final time = TextStyle(fontSize: 7, height: 1, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: .92));
     final title = Text(e.title,
         textAlign: TextAlign.center,

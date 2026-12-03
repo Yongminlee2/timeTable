@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'main.dart' show store;
 import 'model.dart';
 
@@ -220,6 +220,7 @@ class _EditorState extends State<_Editor> {
                   kind: kind, start: start, end: end, date: dkey(date),
                   days: days.toList()..sort(),
                   skips: e?.skips ?? const [],
+                  until: e?.until ?? '',
                   icon: icon,
                 );
                 Navigator.pop(context, _Result(n));

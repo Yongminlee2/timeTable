@@ -38,6 +38,7 @@ class Ev {
   String date; // 하루짜리 날짜 or 반복 시작일 (yyyy-MM-dd)
   List<int> days; // 1=월 … 7=일
   List<String> skips; // 반복에서 빠지는 날
+  String until; // 반복이 끝나는 날 (포함, '' 이면 계속)
   String icon; // '' 이면 종류 이모지, 아니면 assets/games/<icon>.png
 
   Ev({
@@ -49,6 +50,7 @@ class Ev {
     required this.date,
     this.days = const [],
     this.skips = const [],
+    this.until = '',
     this.icon = '',
   });
 
@@ -57,18 +59,19 @@ class Ev {
   bool occursOn(DateTime d) {
     final k = dkey(d);
     if (!repeats) return date == k;
-    return days.contains(d.weekday) && k.compareTo(date) >= 0 && !skips.contains(k);
+    return days.contains(d.weekday) && k.compareTo(date) >= 0 && (until.isEmpty || k.compareTo(until) <= 0) && !skips.contains(k);
   }
 
   Map<String, dynamic> toJson() => {
         'id': id, 'title': title, 'kind': kind, 'start': start, 'end': end,
-        'date': date, 'days': days, 'skips': skips, 'icon': icon,
+        'date': date, 'days': days, 'skips': skips, 'until': until, 'icon': icon,
       };
 
   factory Ev.fromJson(Map<String, dynamic> j) => Ev(
         id: j['id'], title: j['title'], kind: j['kind'], start: j['start'],
         end: j['end'], date: j['date'],
         days: List<int>.from(j['days']), skips: List<String>.from(j['skips']),
+        until: j['until'] ?? '',
         icon: j['icon'] ?? '',
       );
 }
