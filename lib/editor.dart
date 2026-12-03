@@ -4,7 +4,9 @@ import 'model.dart';
 
 // ───────── 추가 / 수정 ─────────
 const gameIcons = [
-  'school', 'backpack', 'rice', 'home', 'taekwondo', 'boxing', 'swim', 'soccer', 'abc', 'memo', 'cube', //  수업용 (Fluent 3D, MIT)
+  'rice', 'food_curry', 'food_bento', 'food_riceball', 'food_ramen', 'food_spaghetti', 'food_burger', // 밥·간식 (Fluent 3D, MIT)
+  'food_pizza', 'food_chicken', 'food_bread', 'food_milk', 'food_apple', 'food_cookie', 'food_icecream', 'food_plate',
+  'school', 'backpack','home', 'taekwondo', 'boxing', 'swim', 'soccer', 'abc', 'memo', 'cube', //  수업용 (Fluent 3D, MIT)
   'st_star', 'st_rainbow', 'st_trophy', 'st_heart', 'st_fire', 'st_rocket', 'st_clover', 'st_medal', 'st_firework', 'st_thumb', // 삐약 스티커
   'egg', 'rivals', 'nights99', 'brainrot', 'garden', 'adopt', // 로블록스 게임
 ];
@@ -20,7 +22,7 @@ const presets = [
   ('학교', 0, 520, 800, 'school'), ('맞춤형', 0, 800, 850, 'backpack'), ('이모집', 5, 1100, 1140, 'rice'),
   ('태권도', 2, 820, 880, 'taekwondo'), ('복싱', 2, 900, 960, 'boxing'), ('수영', 2, 1020, 1080, 'swim'),
   ('축구', 2, 570, 720, 'soccer'), ('영어', 1, 840, 880, 'abc'), ('기탄', 1, 1000, 1050, 'memo'),
-  ('큐브', 1, 910, 990, 'cube'), ('숙제', 1, 1140, 1200, ''), ('저녁밥', 3, 1110, 1170, ''), ('게임', 4, 1200, 1260, ''),
+  ('큐브', 1, 910, 990, 'cube'), ('숙제', 1, 1140, 1200, ''), ('저녁밥', 3, 1110, 1170, 'food_curry'), ('점심', 3, 720, 780, 'food_bento'), ('간식', 3, 960, 990, 'food_cookie'),('게임', 4, 1200, 1260, ''),
 ];
 
 enum Scope { one, all }
@@ -129,8 +131,12 @@ class _EditorState extends State<_Editor> {
     });
   }
 
-  Future<DateTime?> _pickDate(DateTime init) => showDatePicker(
-      context: context, initialDate: init, firstDate: DateTime(2020), lastDate: DateTime(2035));
+  Future<DateTime?> _pickDate(String help, DateTime init, [DateTime? first]) => showDatePicker(
+      context: context,
+      helpText: help,
+      initialDate: first != null && init.isBefore(first) ? first : init,
+      firstDate: first ?? DateTime(2020),
+      lastDate: DateTime(2035));
 
   Widget _label(String s) => Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -280,19 +286,25 @@ class _EditorState extends State<_Editor> {
                 ),
               ),
           ]),
-          _label(rep ? '언제부터 언제까지?' : '날짜'),
+          _label('언제부터 언제까지?'),
           Row(children: [
-            _card(rep ? '시작하는 날' : '날짜', '${date.month}/${date.day}', () async {
-              final d = await _pickDate(date);
-              if (d != null) setState(() => date = d);
+            _card(rep ? '시작하는 날' : '날짜', _md(dkey(date)), () async {
+              final d = await _pickDate('시작하는 날', date);
+              if (d == null) return;
+              setState(() {
+                date = d;
+                if (until.isNotEmpty && until.compareTo(dkey(d)) < 0) until = '';
+              });
             }),
-            if (rep) ...[
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('~', style: TextStyle(fontSize: 22, color: sub))),
-              _card('끝나는 날', _md(until), () async {
-                final d = await _pickDate(until.isEmpty ? date.add(const Duration(days: 30)) : DateTime.parse(until));
-                if (d != null) setState(() => until = dkey(d));
-              }),
-            ],
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('~', style: TextStyle(fontSize: 22, color: sub))),
+            _card('끝나는 날', rep ? _md(until) : '하루만', () async {
+              final d = await _pickDate('끝나는 날 (이 날까지 반복)', until.isEmpty ? date.add(const Duration(days: 30)) : DateTime.parse(until), date);
+              if (d == null) return;
+              setState(() {
+                until = dkey(d);
+                if (days.isEmpty) days = {date.weekday}; // 끝을 정했으면 반복: 시작 요일로 매주
+              });
+            }),
           ]),
           if (rep && until.isNotEmpty)
             Align(

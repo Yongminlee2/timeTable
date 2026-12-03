@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'editor.dart';
@@ -35,6 +36,9 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: '우리 시간표',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('ko'),
+        supportedLocales: const [Locale('ko')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: brand).copyWith(primary: const Color(0xFFF5A300), onPrimary: ink, secondaryContainer: const Color(0xFFFFE9A8)),
           useMaterial3: true,
