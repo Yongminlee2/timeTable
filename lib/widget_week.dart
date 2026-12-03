@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+﻿import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
@@ -22,7 +22,7 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
   // 보이는 시간 밖 일정은 그리지 않는다
   final per = [for (final l in raw) l.where((e) => e.end > h0 * 60 && e.start < (h1 + 1) * 60).toList()];
   final all = per.expand((e) => e).toList();
-  const w = 360.0, h = 340.0, left = 24.0, headH = 74.0, pad = 8.0;
+  const w = 360.0, h = 560.0, left = 24.0, headH = 74.0, pad = 8.0;
   final gridH = h - headH - pad - 6;
   final ph = gridH / (h1 - h0 + 1);
   final colW = (w - 2 * pad - left) / 7;
