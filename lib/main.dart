@@ -475,9 +475,9 @@ class _HomeState extends State<Home> {
       ),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
-          // 화면 높이에 맞춰 시간 간격을 늘리고 줄여서 스크롤 없이 한눈에 보이게
+          // 화면 높이에 맞추되, 40분짜리 칸에도 시간이 보일 높이는 지킨다 (넘치면 위아래로 밀기)
           final rows = _wh1 - _wh0 + 1;
-          _wph = ((box.maxHeight - 12) / rows).clamp(30.0, 70.0);
+          _wph = ((box.maxHeight - 12) / rows).clamp(64.0, 80.0);
           final total = rows * _wph;
           return Container(
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
