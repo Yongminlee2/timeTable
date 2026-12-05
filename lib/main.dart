@@ -364,6 +364,8 @@ class _HomeState extends State<Home> {
               textAlign: TextAlign.center,
               maxLines: tall ? 2 : 1,
               style: TextStyle(fontSize: compact ? 13 : 18, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white));
+          // 보이는 시간에 잘려 아주 낮아진 칸은 제목만 (시간 글씨와 겹치지 않게)
+          if (compact && box.maxHeight < 34) return Center(child: FittedBox(fit: BoxFit.scaleDown, child: title));
           return Stack(children: [
             Align(alignment: Alignment.topCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.start), style: time))),
             Align(alignment: Alignment.bottomCenter, child: FittedBox(fit: BoxFit.scaleDown, child: Text(hhmm(e.end), style: time))),
