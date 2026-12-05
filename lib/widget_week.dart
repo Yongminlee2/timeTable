@@ -72,7 +72,14 @@ Future<void> renderWeek(DateTime now, List<Ev> Function(DateTime) on, int avatar
               width: tall ? colW - 6 : null,
               child: !tall && h > 50 // 중간 높이: 아이콘을 제목 옆에
                   ? Row(mainAxisSize: MainAxisSize.min, children: [pic(22), const SizedBox(width: 3), title])
-                  : Column(mainAxisSize: MainAxisSize.min, children: [if (tall) pic(27), title]),
+                  : Column(mainAxisSize: MainAxisSize.min, children: [
+                      if (tall) ...[pic(27), title]
+                      else if (h > 30) ...[ // 낮은 칸: 그림+제목, 아래에 시작 시간
+                        Row(mainAxisSize: MainAxisSize.min, children: [pic(15), const SizedBox(width: 2), title]),
+                        Text(hhmm(e.start), style: time),
+                      ] else
+                        title,
+                    ]),
             ),
           ),
         ),
